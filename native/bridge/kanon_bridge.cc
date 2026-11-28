@@ -82,14 +82,28 @@ bool EnsureSession() {
     // cleanup command on every keystroke.
     return true;
   }
-  auto engine =
-      mozc::Engine::CreateEngine(std::make_unique<mozc::oss::OssDataManager>());
+  // Startup timing, logged once per process: the cold start shows the keyboard
+  // before this finishes, so each step is measured separately.
+  using Clock = std::chrono::steady_clock;
+  const auto elapsed_ms = [](Clock::time_point from) {
+    return static_cast<long long>(
+        std::chrono::duration_cast<std::chrono::milliseconds>(Clock::now() - from).count());
+  };
+  auto step = Clock::now();
+  auto data_manager = std::make_unique<mozc::oss::OssDataManager>();
+  const long long data_ms = elapsed_ms(step);
+  step = Clock::now();
+  auto engine = mozc::Engine::CreateEngine(std::move(data_manager));
+  const long long engine_ms = elapsed_ms(step);
   if (!engine.ok()) {
     OH_LOG_Print(LOG_APP, LOG_ERROR, kLogDomain, "KanonBridge",
                  "CreateEngine failed");
     return false;
   }
+  step = Clock::now();
   g_handler = std::make_unique<mozc::SessionHandler>(std::move(*engine));
+  const long long handler_ms = elapsed_ms(step);
+  step = Clock::now();
   mozc::commands::Input input;
   input.set_type(mozc::commands::Input::CREATE_SESSION);
   input.mutable_capability()->set_text_deletion(
@@ -104,11 +118,15 @@ bool EnsureSession() {
     return false;
   }
   g_session_id = command.output().id();
+  const long long session_ms = elapsed_ms(step);
+  step = Clock::now();
   if (!ConfigureKeyboardRequest()) {
     g_session_id = 0;
     g_handler.reset();
     return false;
   }
+  const long long request_ms = elapsed_ms(step);
+  step = Clock::now();
   // Kanon feeds both kana flicks and QWERTY through a hiragana composition.
   mozc::commands::Input mode;
   mode.set_type(mozc::commands::Input::SEND_COMMAND);
@@ -116,6 +134,12 @@ bool EnsureSession() {
       mozc::commands::SessionCommand::SWITCH_COMPOSITION_MODE);
   mode.mutable_command()->set_composition_mode(mozc::commands::HIRAGANA);
   Call(mode, nullptr);
+  OH_LOG_Print(LOG_APP, LOG_INFO, kLogDomain, "KanonBridge",
+               "init timing data=%{public}d engine=%{public}d handler=%{public}d "
+               "session=%{public}d request=%{public}d mode=%{public}d",
+               static_cast<int>(data_ms), static_cast<int>(engine_ms), static_cast<int>(handler_ms),
+               static_cast<int>(session_ms), static_cast<int>(request_ms),
+               static_cast<int>(elapsed_ms(step)));
   return true;
 }
 
