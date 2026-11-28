@@ -140,9 +140,17 @@ try {
   $cancel=@($snapshot.nodes | Where-Object { $_.attributes.id -ceq 'cand_cancel' })
   if ($cancel.Count -eq 1) { Click-FixtureNode $cancel[0]; Start-Sleep -Milliseconds 200; $snapshot=Read-Fixture }
   for ($deletes=0; $snapshot.text.Length -gt 0 -and $deletes -lt 50; $deletes++) {
+    $before=$snapshot.text
     Click-FixtureNode (Find-FixtureNode $snapshot 'deleteItem')
     Start-Sleep -Milliseconds 200
     $snapshot=Read-Fixture
+    # A previous case can leave the caret before the remaining text (D15 moves
+    # it to the start), where Delete removes nothing. Move it to the end.
+    if ($snapshot.text -ceq $before) {
+      Click-FixtureNode $snapshot.field '' 0 0.97
+      Start-Sleep -Milliseconds 300
+      $snapshot=Read-Fixture
+    }
   }
   if ($snapshot.text -ne '') { throw 'Unable to prepare an empty fixture field.' }
   if ($PrepareQwerty -and !($snapshot.nodes | Where-Object { $_.attributes.id -ceq 'qwerty_k' })) {
@@ -157,8 +165,12 @@ try {
     if ($wanted -cnotmatch '^(JP|EN)$') { throw 'startMode must be JP or EN.' }
     for ($modeTries=0; ; $modeTries++) {
       $snapshot=Read-Fixture
-      $spaceLabel=(@(Get-FixtureNodes (Find-FixtureNode $snapshot 'spaceItem')) |
-        ForEach-Object { [string]$_.attributes.text }) -join ' '
+      # QWERTY names its space key; the 12-key space keys do not always have
+      # the same id, but only a space key shows these labels.
+      $spaceNodes=@($snapshot.nodes | Where-Object { $_.attributes.id -ceq 'spaceItem' })
+      $labelNodes = if ($spaceNodes.Count -eq 1) { @(Get-FixtureNodes $spaceNodes[0]) } else { $snapshot.nodes }
+      $spaceLabel=(@($labelNodes | ForEach-Object { [string]$_.attributes.text } |
+        Where-Object { $_ -cmatch '^(日本語|English) ␣$' }) | Select-Object -Unique) -join ' '
       $current = if ($spaceLabel -cmatch 'English') { 'EN' } elseif ($spaceLabel -cmatch '日本語') { 'JP' } else { '' }
       if ($modeTries -eq 0) { $report.initialMode=$current }
       if ($current -ceq $wanted) { break }
@@ -170,6 +182,25 @@ try {
       Start-Sleep -Milliseconds 300
     }
     $report.startMode=$wanted
+  }
+  # A case may also name its layout (QWERTY or 12KEY). The layout key switches
+  # between them within the current language, so this runs after startMode.
+  if ($caseData.startLayout) {
+    $wantedLayout=[string]$caseData.startLayout
+    if ($wantedLayout -cnotmatch '^(QWERTY|12KEY)$') { throw 'startLayout must be QWERTY or 12KEY.' }
+    for ($layoutTries=0; ; $layoutTries++) {
+      $snapshot=Read-Fixture
+      $ids=@($snapshot.nodes | ForEach-Object { [string]$_.attributes.id })
+      $currentLayout = if ($ids -ccontains 'qwerty_k') { 'QWERTY' } elseif (@($ids | Where-Object { $_ -cmatch '^flick_' }).Count) { '12KEY' } else { '' }
+      if ($currentLayout -ceq $wantedLayout) { break }
+      if ($currentLayout -eq '' -or $layoutTries -ge 2 -or !($ids -ccontains 'layoutItem')) {
+        $report.status='environment-wait'
+        throw "Unable to start in the $wantedLayout layout. Enable the 12-key layout in the keyboard settings."
+      }
+      Click-FixtureNode (Find-FixtureNode $snapshot 'layoutItem')
+      Start-Sleep -Milliseconds 300
+    }
+    $report.startLayout=$wantedLayout
   }
   # The layout key exists only while the 12-key layout is enabled in settings.
   # Without it a case that switches layouts cannot run; report the setting,
