@@ -315,6 +315,11 @@
       {"id": "qwerty_a"}, {"id": "qwerty_r"}, {"id": "qwerty_i"}, {"id": "qwerty_g"},
       {"id": "qwerty_a"}, {"id": "qwerty_t"}, {"id": "qwerty_p"}, {"id": "qwerty_u"},
       {"candidate": "ありがとう", "expect": "ありがとう"}
+    ] },
+    { "id": "D44", "startMode": "JP", "startLayout": "QWERTY", "steps": [
+      {"id": "qwerty_s"}, {"id": "qwerty_u"}, {"id": "qwerty_m"}, {"id": "qwerty_i"},
+      {"id": "qwerty_m"}, {"id": "qwerty_a"}, {"id": "qwerty_a"}, {"id": "qwerty_e"},
+      {"id": "qwerty_n"}, {"candidate": "すみません", "expect": "すみません"}
     ] }
   ]
 }
