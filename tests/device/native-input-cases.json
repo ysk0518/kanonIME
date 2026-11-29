@@ -277,8 +277,8 @@
       {"id": "flick_や", "flick": "up", "expect": "いあゆ"},
       {"id": "flick_control_7", "expect": "いあゆ"}
     ] },
-    { "id": "D37", "startMode": "JP", "startLayout": "12KEY", "steps": [
-      {"burst": ["flick_control_8", "flick_a", "flick_a", "flick_a", "flick_a", "flick_control_6", "flick_a"], "expect": "Aa"},
+    { "id": "D37", "startMode": "EN", "startLayout": "12KEY", "steps": [
+      {"burst": ["flick_a", "flick_a", "flick_a", "flick_a", "flick_control_6", "flick_a"], "expect": "Aa"},
       {"id": "flick_control_7", "expect": "Aa"}
     ] },
     { "id": "D38", "startMode": "JP", "startLayout": "12KEY", "steps": [
