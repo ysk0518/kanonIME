@@ -501,10 +501,16 @@ export class ImeSession {
     }
     this.coord.setEnglishCompositionEnabled(this.ports.bindings.predictionAllowed());
     if (this.mode === 'EN' && this.ports.prediction.takeCompositionAbandoned()) {
+      // The app moved the caret off our preview, e.g. Discord replacing `@` with a
+      // mention. Android editors keep the composing region until it is finished, and
+      // the next preview would overwrite whatever the app put there. Finishing keeps
+      // the text as it is now.
+      const shown: boolean = this.preview.getLength() > 0;
       this.toggleRun = undefined;
       this.englishEngine.resetLocal();
       this.coord.onEditorChanged();
       this.preview.reset();
+      if (shown) { await this.ports.editor.finishPreview(); }
     }
     if (request.kind === 'toggleTap' || request.kind === 'toggleRight' || request.kind === 'toggleBack') {
       this.toggleEditing = true;

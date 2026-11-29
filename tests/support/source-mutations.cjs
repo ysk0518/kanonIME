@@ -50,6 +50,11 @@ const mutations = {
     before: 'this.panelDisplayKey = panelDisplayKey(',
     after: 'void ('
   },
+  keepAbandonedPreviewOpen: {
+    file: 'kanon/ImeSession.ets',
+    before: 'if (shown) { await this.ports.editor.finishPreview(); }',
+    after: ''
+  },
   skipEngineWarmUp: {
     file: 'model/KeyboardController.ets',
     before: 'kanonIme.warmUpEngine();',
