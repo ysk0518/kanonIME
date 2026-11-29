@@ -11,14 +11,19 @@
 #include <mutex>
 #include <optional>
 #include <string>
+#include <string_view>
 #include <vector>
 
+#include "absl/strings/string_view.h"
 #include "base/system_util.h"
 #include "composer/composer.h"
 #include "composer/key_parser.h"
 #include "composer/query.h"
 #include "composer/table.h"
 #include "data_manager/oss/oss_data_manager.h"
+#include "dictionary/dictionary_interface.h"
+#include "dictionary/dictionary_token.h"
+#include "dictionary_corrector.h"
 #include "engine/engine.h"
 #include "engine/modules.h"
 #include "engine/supplemental_model_interface.h"
@@ -49,6 +54,60 @@ constexpr kanon::TypingModel::Entry kQwertyTypingModel[] = {
 #include "typing_model_qwerty_mobile.inc"
 };
 
+class MozcReadingDictionary : public kanon::ReadingDictionary {
+ public:
+  explicit MozcReadingDictionary(const mozc::dictionary::DictionaryInterface& dict)
+      : dict_(dict) {}
+
+  bool HasPredictive(std::string_view reading) const override {
+    FirstKey callback;
+    dict_.LookupPredictive(absl::string_view(reading.data(), reading.size()), &callback);
+    return callback.found;
+  }
+
+  int BestPredictiveCost(std::string_view reading) const override {
+    BestCost callback;
+    dict_.LookupPredictive(absl::string_view(reading.data(), reading.size()), &callback);
+    return callback.cost;
+  }
+
+ private:
+  using Callback = mozc::dictionary::DictionaryInterface::Callback;
+
+  class FirstKey : public Callback {
+   public:
+    ResultType OnKey(absl::string_view) override {
+      found = true;
+      return TRAVERSE_DONE;
+    }
+
+    bool found = false;
+  };
+
+  class BestCost : public Callback {
+   public:
+    ResultType OnKey(absl::string_view) override {
+      // DictionaryImpl can continue with another dictionary after TRAVERSE_DONE.
+      return tokens_ >= kMaxPredictiveTokens ? TRAVERSE_DONE : TRAVERSE_CONTINUE;
+    }
+
+    ResultType OnToken(absl::string_view, absl::string_view,
+                       mozc::dictionary::Token token) override {
+      cost = std::min(cost, token.cost);
+      return ++tokens_ >= kMaxPredictiveTokens ? TRAVERSE_DONE : TRAVERSE_CONTINUE;
+    }
+
+    int cost = kNoWord;
+
+   private:
+    // Bound token decoding for very common prefixes.
+    static constexpr int kMaxPredictiveTokens = 64;
+    int tokens_ = 0;
+  };
+
+  const mozc::dictionary::DictionaryInterface& dict_;
+};
+
 // Mozc asks this model for corrected readings during prediction
 // (DictionaryPredictor::AggregateTypingCorrectedResultsForMixedConversion),
 // looks each one up in the dictionary and adds the words as candidates.
@@ -56,41 +115,62 @@ class KanonSupplementalModel : public mozc::engine::SupplementalModelInterface {
  public:
   KanonSupplementalModel() : model_(kQwertyTypingModel) {}
 
+  void SetDictionary(const mozc::dictionary::DictionaryInterface* dict) { dict_ = dict; }
+
   std::optional<std::vector<mozc::composer::TypeCorrectedQuery>> CorrectComposition(
       const mozc::ConversionRequest& request) const override {
     if (!g_typing_correction.load()) return std::nullopt;
     std::vector<mozc::composer::TypeCorrectedQuery> queries;
     const std::string raw = request.composer().GetRawString();
     const std::vector<kanon::RomajiCorrection> corrections = kanon::CorrectRomaji(model_, raw);
-    if (corrections.empty()) return queries;
+    const bool check_dictionary = dict_ && raw.size() >= 3 &&
+                                  raw.size() <= kanon::kMaxCorrectionInput;
+    if (corrections.empty() && !check_dictionary) return queries;
 
     std::lock_guard<std::mutex> lock(mutex_);
     const auto table = tables_.GetTable(request.request(), request.config());
     if (!table) return queries;
     // Only when the whole composition is this romaji, typed at its end; a
     // reading from kana keys, pasted text or a moved cursor is left alone.
-    if (ToReading(table, request, raw) != request.key()) return queries;
-    for (const auto& correction : corrections) {
+    const auto to_reading = [&](std::string_view romaji) {
+      return ToReading(table, request, romaji);
+    };
+    if (to_reading(raw) != request.key()) return queries;
+    const auto add_query = [&](std::string reading, int replaced_keys, int gain) {
       mozc::composer::TypeCorrectedQuery query;
-      query.correction = ToReading(table, request, correction.romaji);
-      if (query.correction.empty() || query.correction == request.key()) continue;
+      query.correction = std::move(reading);
       query.type = mozc::composer::TypeCorrectedQuery::CORRECTION;
       // Mozc scores in log10 and adds -1150 * bias to the word cost. A
       // correction is never ranked above what was typed for its own sake:
       // replacing a key costs kKeyCost, and only part of it is refunded by
       // how much more likely the corrected romaji is.
       constexpr int kKeyCost = 2300;  // about 1 slip in 100 keys
-      const int penalty = std::max(0, kKeyCost * correction.replaced_keys - correction.gain);
-      query.score = static_cast<float>(correction.gain) / 1150.0f;
+      const int penalty = std::max(0, kKeyCost * replaced_keys - gain);
+      query.score = static_cast<float>(gain) / 1150.0f;
       query.bias = -static_cast<float>(penalty) / 1150.0f;
       queries.push_back(std::move(query));
+    };
+    for (const auto& correction : corrections) {
+      std::string reading = to_reading(correction.romaji);
+      if (reading.empty() || reading == request.key()) continue;
+      add_query(std::move(reading), correction.replaced_keys, correction.gain);
+    }
+    if (check_dictionary) {
+      auto dictionary_corrections =
+          kanon::CorrectByDictionary(model_, MozcReadingDictionary(*dict_), to_reading, raw);
+      for (auto& correction : dictionary_corrections) {
+        const bool queued = std::any_of(queries.begin(), queries.end(), [&](const auto& query) {
+          return query.correction == correction.reading;
+        });
+        if (!queued) add_query(std::move(correction.reading), 1, correction.gain);
+      }
     }
     return queries;
   }
 
  private:
   static std::string ToReading(std::shared_ptr<const mozc::composer::Table> table,
-                               const mozc::ConversionRequest& request, const std::string& romaji) {
+                               const mozc::ConversionRequest& request, std::string_view romaji) {
     mozc::composer::Composer composer(std::move(table), request.request(), request.config());
     composer.SetInputMode(mozc::transliteration::HIRAGANA);
     for (char c : romaji) composer.InsertCharacter(std::string(1, c));
@@ -98,6 +178,7 @@ class KanonSupplementalModel : public mozc::engine::SupplementalModelInterface {
   }
 
   const kanon::TypingModel model_;
+  const mozc::dictionary::DictionaryInterface* dict_ = nullptr;
   mutable std::mutex mutex_;
   mutable mozc::composer::TableManager tables_;
 };
@@ -181,13 +262,16 @@ bool EnsureSession() {
   auto data_manager = std::make_unique<mozc::oss::OssDataManager>();
   const long long data_ms = elapsed_ms(step);
   step = Clock::now();
+  auto supplemental_model = std::make_unique<KanonSupplementalModel>();
+  auto* model = supplemental_model.get();
   auto modules = mozc::engine::ModulesPresetBuilder()
-                     .PresetSupplementalModel(std::make_unique<KanonSupplementalModel>())
+                     .PresetSupplementalModel(std::move(supplemental_model))
                      .Build(std::move(data_manager));
   if (!modules.ok()) {
     OH_LOG_Print(LOG_APP, LOG_ERROR, kLogDomain, "KanonBridge", "Modules failed");
     return false;
   }
+  model->SetDictionary(&(*modules)->GetDictionary());
   auto engine = mozc::Engine::CreateEngine(std::move(*modules));
   const long long engine_ms = elapsed_ms(step);
   if (!engine.ok()) {
