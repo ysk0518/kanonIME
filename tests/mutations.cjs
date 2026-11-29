@@ -148,7 +148,11 @@ for (const [mutation, testId, caseName] of [['suggestion', 'R02'], ['modifier', 
   ['perfTraceOmitsSequence', 'P63', 'messages retain the wall clock and sequence'],
   ['perfFrameRepeatsOnLayout', 'P63', 'one frame per show'],
   ['skipEngineWarmUp', 'P64', 'the IME starts loading Mozc'],
-  ['startSecondMozcLoad', 'P64', 'the IME starts loading Mozc']]) {
+  ['startSecondMozcLoad', 'P64', 'the IME starts loading Mozc'],
+  ['skipKeyEdgeCorrection', 'P65', 'an edge press uses the preedit'],
+  ['correctValidRomaji', 'P65', 'a valid or centered press keeps its original letter'],
+  ['farthestNeighborWins', 'P65', 'the closest valid neighbor wins'],
+  ['ignoreKeyCorrectionSetting', 'P65', 'a setting change applies to a queued edge press']]) {
   const label = caseName === undefined ? `${testId}:` : `${testId}: ${caseName}`;
   const result = run({ ...env, KANON_TEST_MUTATION: mutation }, ['--test-name-pattern', label], testId);
   const matchingFailure = new RegExp(`not ok \\d+ - ${label}`).test(result.output);

@@ -17,6 +17,8 @@
       { "name": "settings_emoji_suggestions", "value": "显示表情符号建议" },
       { "name": "settings_auto_capitalize", "value": "句首字母自动大写" },
       { "name": "settings_double_space_period", "value": "连按两次空格键输入句号" },
+      { "name": "settings_key_edge_correction", "value": "纠正误触按键" },
+      { "name": "settings_key_edge_correction_help", "value": "使用罗马字输入日语时，若点到按键边缘，则输入能接续当前罗马字的相邻键。" },
       { "name": "settings_summary_separator", "value": "、" },
       { "name": "settings_theme_standard", "value": "默认背景" },
       { "name": "settings_theme_image", "value": "自定义背景图片" },

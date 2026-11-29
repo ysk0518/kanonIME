@@ -54,6 +54,7 @@ export const KANON_PACHINKO_SESSION: string = 'kanonPachinkoSession';
 export const KANON_PACHINKO_REPLAY: string = 'kanonPachinkoReplay';
 export const KANON_AUTO_CAPITALIZE: string = 'kanonAutoCapitalize';
 export const KANON_DOUBLE_SPACE_PERIOD: string = 'kanonDoubleSpacePeriod';
+export const KANON_KEY_EDGE_CORRECTION: string = 'kanonKeyEdgeCorrection';
 export const KANON_FLICK_PREVIEW_OWNER: string = 'kanonFlickPreviewOwner';
 export const KANON_FLICK_PREVIEW_X: string = 'kanonFlickPreviewX';
 export const KANON_FLICK_PREVIEW_Y: string = 'kanonFlickPreviewY';

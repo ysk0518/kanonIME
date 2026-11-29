@@ -17,6 +17,8 @@
       { "name": "settings_emoji_suggestions", "value": "Show emoji suggestions" },
       { "name": "settings_auto_capitalize", "value": "Capitalize the first letter of sentences" },
       { "name": "settings_double_space_period", "value": "Double-space to insert a period" },
+      { "name": "settings_key_edge_correction", "value": "Correct mistyped keys" },
+      { "name": "settings_key_edge_correction_help", "value": "When you tap near a key edge while typing Japanese romaji, use a neighboring key if it forms a valid continuation." },
       { "name": "settings_summary_separator", "value": ", " },
       { "name": "settings_theme_standard", "value": "Default background" },
       { "name": "settings_theme_image", "value": "Custom background image" },

@@ -1239,6 +1239,37 @@ test('P29: R-04: confirmed external empty resets and publishes without cancellin
   assert.equal(r.editor.text, '');
 });
 
+test('P65: an edge press uses the preedit left by a preceding unfinished key', async () => {
+  const first = deferred();
+  const r = rig({ mode: 'JP', steps: [
+    { operation: 'convert', text: 'k', output: () => first.promise },
+    { operation: 'convert', text: 'ai', output: response('かい') }
+  ] });
+  const typing = [r.session.keyText('k')];
+  await new Promise(resolve => setImmediate(resolve));
+  typing.push(r.session.keyText('s', { x: 0.05, y: 0.5 }), r.session.keyText('i', { x: 0.5, y: 0.5 }));
+  first.resolve(response('ｋ'));
+  await Promise.all(typing);
+  assert.equal(r.editor.text, 'かい');
+  r.bridge.assertDone();
+});
+
+test('P65: a setting change applies to a queued edge press before it is processed', async () => {
+  const first = deferred();
+  const r = rig({ mode: 'JP', steps: [
+    { operation: 'convert', text: 'k', output: () => first.promise },
+    { operation: 'convert', text: 's', output: response('ｋｓ') }
+  ] });
+  const typing = [r.session.keyText('k')];
+  await new Promise(resolve => setImmediate(resolve));
+  typing.push(r.session.keyText('s', { x: 0.05, y: 0.5 }));
+  r.store.set('kanonKeyEdgeCorrection', false);
+  first.resolve(response('ｋ'));
+  await Promise.all(typing);
+  assert.equal(r.editor.text, 'ｋｓ');
+  r.bridge.assertDone();
+});
+
 test('P48: roman keys typed during a Mozc call join one call that predicts after the last key', async () => {
   const first = deferred();
   const r = rig({ mode: 'JP', steps: [

@@ -27,6 +27,7 @@ import { editorAdapter } from '../kanon/EditorAdapter';
 import { keyPreviewSize } from '../common/KeyboardLayout';
 import { keyboardHaptics } from '../common/KeyboardHaptics';
 import { keyRollover } from '../common/KeyRollover';
+import { KeyPressPosition } from '../kanon/KeyEdgeCorrection';
 
 // 有大小写的按键组件
 @Component
@@ -56,6 +57,7 @@ export struct KeyItemNumber {
   private previewX: number = 0;
   private previewY: number = 0;
   private previewOwner: string = '';
+  private pressPosition: KeyPressPosition | undefined = undefined;
   private pending: (() => void) | undefined = undefined;
 
   private clearLongPress(): void {
@@ -85,6 +87,7 @@ export struct KeyItemNumber {
     this.pendingText = '';
     this.alternateText = '';
     this.longPressed = false;
+    this.pressPosition = undefined;
   }
 
   aboutToDisappear(): void { this.cancelTouch(); }
@@ -117,6 +120,10 @@ export struct KeyItemNumber {
         this.pendingText = this.alternateText;
         this.showPreview();
       }, this.longPressMs);
+      if (this.layout === 'jp_qwerty' && this.startKeyState === KeyState.LOWER_CASE &&
+        this.keyWidth > 0 && this.keyHeight > 0) {
+        this.pressPosition = { x: touch.x / this.keyWidth, y: touch.y / this.keyHeight };
+      }
       const enter: () => void = (): void => { this.enterHeld(); };
       this.pending = enter;
       keyRollover.hold(enter);
@@ -137,11 +144,13 @@ export struct KeyItemNumber {
     this.pending = undefined;
     const value: string = this.pendingText;
     const currentEditor: boolean = this.startEpoch === editorAdapter.getEpoch();
+    const tapPosition: KeyPressPosition | undefined = this.longPressed ? undefined : this.pressPosition;
     const consumeShift: boolean = !this.longPressed && this.startKeyState === KeyState.ONCE_UPPER_CASE;
     this.cancelTouch();
     if (!currentEditor || value.length === 0) { return; }
     if (consumeShift && this.keyState === KeyState.ONCE_UPPER_CASE) { this.keyState = KeyState.LOWER_CASE; }
-    kanonIme.keyText(value);
+    if (tapPosition !== undefined) { kanonIme.keyText(value, true, tapPosition); }
+    else { kanonIme.keyText(value); }
   }
 
   build() {

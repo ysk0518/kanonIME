@@ -90,6 +90,7 @@ GitHub上での初回実行結果は、この変更をpushしてPRを作成し�
 | KeyboardSettingsModel / KeyboardSettingsMigration | 既定値、検証、差分・合成、schema 1補完、保存JSON解析、旧設定の移行計算 |
 | `settings-menu.test.cjs` | P55のカード構成・遷移先、言語と背景の要約、即時保存の差分、全体リセット、IMEとの同期 |
 | `keyboard-settings.test.cjs` / `settings-menu.test.cjs` / `settings-sync.test.cjs` / `mozc-engine.test.cjs` / `ime-session.test.cjs` | P56のスマート入力の既定値・検証・旧データ補完、カードとリセット、IMEへの同期、設定を変更した後の絵文字候補・自動大文字・ピリオド入力 |
+| `key-edge-correction.test.cjs` / `ime-session.test.cjs` / `keyboard-settings.test.cjs` / `settings-menu.test.cjs` | P65のローマ字規則、隣接キーと距離、中央・入力モード・入力欄・設定による除外、連打時のキュー内判定、設定の保存・同期・既定値・リセット。実機の横端と中央は [D41／D42](device/README.md) |
 | `settings-subpages.test.cjs` | P57のショートカットの上下移動・削除・追加・端での無効判定、サイズからの高さの差分、テーマの未保存判定 |
 | `photo-key-palette.test.cjs` | P62の静止画・GIF・ポスターのみ・画像なしの判定と、写真の有無と端末配色を組み合わせたダーク配色の選択 |
 | `gaming-effect.test.cjs` | P58の7回タップと2秒境界、解放・設定同期・リセットと輪の上限。P58bの波の距離・経過時間・帯幅・半径・重なり・更新間の通過、5段階の周期と継続時間、速さの検証・移行・同期・リセット、選択名の要約。P58fの配色アンカーと循環補間、ライト／ダークの色表、単色の明るさ、従来の虹とフィーバーの色、保存値の補正・同期・リセット、無効表示の条件 |

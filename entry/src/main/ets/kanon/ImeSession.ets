@@ -26,6 +26,7 @@ import { layoutLanguage, languageLayouts } from '../common/KeyboardConfigValues'
 import { EnglishPrediction } from './EnglishPrediction';
 import { ImeRuntimeBindings } from './ImeRuntimeBindings';
 import { ToggleRun, toggleCycle } from './ToggleInput';
+import { correctKeyEdge, isKeyEdge, KeyPressPosition } from './KeyEdgeCorrection';
 
 export interface ImeSessionPorts {
   editor: EditorPort;
@@ -51,6 +52,7 @@ interface ToggleTapRequest { kind: 'toggleTap'; key: string; uppercase: boolean;
 interface ToggleRightRequest { kind: 'toggleRight'; time: number; }
 interface ToggleBackRequest { kind: 'toggleBack'; time: number; }
 interface ToggleSelection { epoch: number; begin: number; end: number; }
+interface RomanEdgePress { position: KeyPressPosition; epoch: number; }
 /** A queued Japanese roman-key request that later keys may still join before it starts. */
 interface OpenRomanKeys {
   event: UiEvent;
@@ -395,7 +397,8 @@ export class ImeSession {
       this.postSerial(request, generation));
   }
 
-  private async postSerial(request: ImeRequest, generation: number = this.compositionGeneration): Promise<ImeSnapshot> {
+  private async postSerial(request: ImeRequest, generation: number = this.compositionGeneration,
+    edge?: RomanEdgePress): Promise<ImeSnapshot> {
     const requestEpoch: number = this.ports.editor.getEpoch();
     // A newer queued key replaces the composition; it schedules its own suggestion.
     if (request.kind === 'suggest' && (this.inputQueue.unfinished() > 1 || !this.engine.needsSuggestion())) {
@@ -406,6 +409,9 @@ export class ImeSession {
       if (admission.kind === 'stop') { this.toggleRun = undefined; return admission.snapshot; }
       // Validate the epoch after both synchronization and the admission await.
       if (requestEpoch !== this.ports.editor.getEpoch()) { return this.coord.getSnapshot(); }
+      if (edge !== undefined && edge.epoch === requestEpoch && request.kind === 'text') {
+        this.correctRomanEdge(request, edge.position);
+      }
       if (request.kind !== 'toggleTap' && request.kind !== 'toggleRight' && request.kind !== 'toggleBack' &&
         request.kind !== 'deleteLearnedCandidate' && request.kind !== 'suggest') {
         this.toggleRun = undefined;
@@ -721,20 +727,34 @@ export class ImeSession {
     await this.preview.refresh(s, pre, this.coord.usesEnglishComposition());
   }
 
-  async keyText(ch: string): Promise<void> {
+  private correctRomanEdge(event: UiEvent, position: KeyPressPosition): void {
+    if (this.mode !== 'JP' || this.ports.editor.hasSelection()) { return; }
+    const snapshot: ImeSnapshot = this.coord.getSnapshot();
+    if (snapshot.caretUtf16 !== snapshot.preeditLen || snapshot.state !== 'JP_COMPOSING') { return; }
+    const text: string = event.text ?? '';
+    const corrected: string = correctKeyEdge(text.charAt(0), position, this.engine.getPreedit(), this.mode,
+      this.ports.bindings.currentLayout(), this.ports.bindings.inputPattern(), this.ports.bindings.keyEdgeCorrectionEnabled());
+    event.text = corrected + text.slice(1);
+  }
+
+  async keyText(ch: string, position?: KeyPressPosition): Promise<void> {
     // Each Mozc call computes predictions (about 25 ms on device). Keys typed while
     // an earlier call runs join the queued request instead of waiting one call each;
     // Mozc then predicts only after the last of them.
     const epoch: number = this.ports.editor.getEpoch();
+    const romanKey: boolean = isRomanKey(ch);
+    const edge: RomanEdgePress | undefined = position !== undefined && romanKey && isKeyEdge(position) ?
+      { position: position, epoch: epoch } : undefined;
     const open: OpenRomanKeys | undefined = this.openRomanKeys;
-    if (open !== undefined && !open.started && isRomanKey(ch) && this.mode === 'JP' &&
+    // Resolve each edge key against Mozc's result for all preceding keys in the queue.
+    if (edge === undefined && open !== undefined && !open.started && romanKey && this.mode === 'JP' &&
       open.epoch === epoch && open.generation === this.compositionGeneration &&
       open.ticket === this.inputQueue.enqueuedCount()) {
       open.event.text = (open.event.text ?? '') + ch;
       await open.result;
       return;
     }
-    if (!isRomanKey(ch) || this.mode !== 'JP') {
+    if (!romanKey || (this.mode !== 'JP' && edge === undefined)) {
       await this.post('text', ch);
       return;
     }
@@ -747,7 +767,7 @@ export class ImeSession {
     entry.result = this.inputQueue.enqueue((): Promise<ImeSnapshot> => {
       entry.started = true;
       if (this.openRomanKeys === entry) { this.openRomanKeys = undefined; }
-      return this.postSerial(event, generation);
+      return this.postSerial(event, generation, edge);
     });
     entry.ticket = this.inputQueue.enqueuedCount();
     this.openRomanKeys = entry;

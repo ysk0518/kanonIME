@@ -1,4 +1,24 @@
 const mutations = {
+  skipKeyEdgeCorrection: {
+    file: 'kanon/ImeSession.ets',
+    before: '        this.correctRomanEdge(request, edge.position);\n',
+    after: ''
+  },
+  correctValidRomaji: {
+    file: 'kanon/KeyEdgeCorrection.ets',
+    before: '  if (continuesRomaji(suffix, letter)) { return letter; }\n',
+    after: ''
+  },
+  farthestNeighborWins: {
+    file: 'kanon/KeyEdgeCorrection.ets',
+    before: 'if (distance < bestDistance)',
+    after: 'if (result === letter || distance > bestDistance)'
+  },
+  ignoreKeyCorrectionSetting: {
+    file: 'kanon/ImeRuntimeBindings.ets',
+    before: 'return keyEdgeCorrectionSetting(this.port.readBoolean(KANON_KEY_EDGE_CORRECTION));',
+    after: 'return true;'
+  },
   skipEngineWarmUp: {
     file: 'model/KeyboardController.ets',
     before: 'kanonIme.warmUpEngine();',

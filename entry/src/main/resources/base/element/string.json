@@ -17,6 +17,8 @@
       { "name": "settings_emoji_suggestions", "value": "絵文字の候補を表示" },
       { "name": "settings_auto_capitalize", "value": "文頭を自動で大文字にする" },
       { "name": "settings_double_space_period", "value": "スペース2回でピリオドを入力" },
+      { "name": "settings_key_edge_correction", "value": "キーの押し間違いを補正" },
+      { "name": "settings_key_edge_correction_help", "value": "日本語のローマ字入力で、キーの境目を押したときに、続くローマ字になる隣のキーを入力します" },
       { "name": "settings_summary_separator", "value": "、" },
       { "name": "settings_theme_standard", "value": "標準の背景" },
       { "name": "settings_theme_image", "value": "背景画像あり" },
