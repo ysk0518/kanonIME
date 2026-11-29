@@ -2,8 +2,26 @@ name: PC tests
 
 on:
   pull_request:
+    # Skip changes that only touch Markdown or README images. Later patterns
+    # win: docs/INPUT_BEHAVIOR.md is read by the unit tests, and anything under
+    # tests/ stays in.
+    paths:
+      - '**'
+      - '!**.md'
+      - '!docs/media/**'
+      - 'docs/INPUT_BEHAVIOR.md'
+      - 'tests/**'
   push:
     branches: [main]
+    # Skip changes that only touch Markdown or README images. Later patterns
+    # win: docs/INPUT_BEHAVIOR.md is read by the unit tests, and anything under
+    # tests/ stays in.
+    paths:
+      - '**'
+      - '!**.md'
+      - '!docs/media/**'
+      - 'docs/INPUT_BEHAVIOR.md'
+      - 'tests/**'
   workflow_dispatch:
 
 permissions:
