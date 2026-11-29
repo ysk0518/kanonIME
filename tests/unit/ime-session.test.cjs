@@ -1502,3 +1502,19 @@ test('P59: moving the caret away from a commit drops the next-word predictions',
   assert.equal(r.store.get('kanonList').length, 0);
   r.bridge.assertDone();
 });
+
+test('P09: an app edit that moves the caret off the English preview finishes it before the next key', async () => {
+  // Discord (an Android app) replaces the typed @ with a mention and moves the caret;
+  // its composing region still covers the @ until the IME finishes it.
+  const r = rig();
+  await r.send({ kind: 'text', text: '@' });
+  assert.deepEqual(r.editor.preview, { start: 0, end: 1 });
+  r.editor.text = '@alice ';
+  r.editor.cursor = 7;
+  r.session.selectionChanged(7, 7);
+  await r.send({ kind: 'text', text: 'h' });
+  assert.equal(r.editor.text, '@alice h');
+  const operations = r.editor.calls.map(call => call.operation);
+  assert.equal(operations.lastIndexOf('finishPreview') < operations.lastIndexOf('setPreview'), true);
+  assert.equal(operations.filter(operation => operation === 'finishPreview').length, 1);
+});
