@@ -10,9 +10,9 @@ HarmonyOS向けの日本語・英語キーボード。Mozcによる日本語変�
 | --- | --- |
 | <img src="docs/media/keyboard-flick.png" alt="kanonIMEの日本語12キー配列" width="360"> | <img src="docs/media/keyboard-qwerty.png" alt="kanonIMEの日本語QWERTY配列" width="360"> |
 
-入力 → 候補選択 → 確定の操作例です。
+入力 → 変換 → 確定の操作例です。確定すると、次に続く語の予測が出ます。
 
-<img src="docs/media/conversion.gif" alt="日本語QWERTYで「きょう」を入力し、変換候補「今日」を選んで確定する操作" width="520">
+<img src="docs/media/conversion.gif" alt="日本語QWERTYで「きょう」を入力し、スペースで「今日」に変換して確定すると、次の語の予測候補が出る操作" width="520">
 
 ## 主な機能
 
