@@ -19,6 +19,7 @@ import { emojiHistory } from '../common/EmojiHistoryStorage';
 import Log from '../model/Log';
 import { EmptyEditorRead } from './ExternalEditorSync';
 import { CandidateDeletionResult, ImeSession, ImeSessionPorts } from './ImeSession';
+import { KeyPressPosition } from './KeyEdgeCorrection';
 
 /** SDK access stays at the runtime boundary, shared by composing and direct input. */
 async function sendEnterAction(epoch: number): Promise<void> {
@@ -77,10 +78,10 @@ class KanonIme {
     this.session.editorVisibilityChanged();
   }
 
-  async keyText(ch: string, feedback: boolean = true): Promise<void> {
+  async keyText(ch: string, feedback: boolean = true, position?: KeyPressPosition): Promise<void> {
     const perfId: number = perfBegin('key.down');
     if (feedback) { keyboardHaptics.key(); }
-    await this.session.keyText(ch);
+    await this.session.keyText(ch, position);
     perfEnd('key.done', perfId);
   }
 

@@ -300,6 +300,16 @@
       {"id": "emoji_key_🇯🇵", "expect": "😀🇯🇵"},
       {"id": "deleteItem", "expect": "😀"},
       {"id": "emoji_back", "expect": "😀"}
+    ] },
+    { "id": "D41", "startMode": "JP", "startLayout": "QWERTY", "steps": [
+      {"id": "qwerty_k", "expect": "ｋ"},
+      {"id": "qwerty_s", "tapXFraction": 0.05, "expect": "か"}
+    ] },
+    { "id": "D42", "startMode": "JP", "startLayout": "QWERTY", "steps": [
+      {"id": "qwerty_k", "expect": "ｋ"},
+      {"id": "qwerty_a", "tapXFraction": 0.5, "expect": "か"},
+      {"id": "qwerty_k", "tapXFraction": 0.5, "expect": "かｋ"},
+      {"id": "qwerty_s", "tapXFraction": 0.5, "expect": "かｋｓ"}
     ] }
   ]
 }

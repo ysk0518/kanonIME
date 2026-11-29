@@ -45,6 +45,21 @@ const { shortcutOrder } = require('../../entry/src/main/ets/common/ShortcutConfi
 const { committedSettingsRecord } = require('../../entry/src/main/ets/common/SettingsRecordPolicy.ets');
 const { saveSettingsRecord } = require('../../entry/src/main/ets/common/SettingsPersistence.ets');
 
+test('P65: missing and invalid saved key correction values default to on', () => {
+  assert.equal(new KeyboardSettingsSnapshot().keyEdgeCorrection, true);
+  for (const keyEdgeCorrection of [undefined, null, 0, 'false', false, true]) {
+    const saved = new KeyboardSettingsRecord();
+    saved.snapshot.keyPreview = false;
+    saved.snapshot.keyEdgeCorrection = keyEdgeCorrection;
+    const snapshot = decodeSettingsRecord(JSON.stringify(saved)).snapshot;
+    assert.equal(snapshot.keyEdgeCorrection, keyEdgeCorrection !== false);
+    assert.equal(snapshot.keyPreview, false);
+  }
+  assert.equal(validSettingsPatch({ keyEdgeCorrection: 'false' }), false);
+  assert.deepEqual(mergeSettingsPatch({ keyEdgeCorrection: true }, { keyEdgeCorrection: false }),
+    { keyEdgeCorrection: false });
+});
+
 function record() {
   const result = new KeyboardSettingsRecord(); result.actor = '1-2'; return result;
 }

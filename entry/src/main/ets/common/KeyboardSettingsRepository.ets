@@ -4,7 +4,7 @@ import {
   KANON_LAYOUT_ORDER, KANON_LONG_PRESS_MS, KANON_SETTINGS_GENERATION, KANON_SETTINGS_PENDING_COUNT,
   KANON_SETTINGS_REVISION, KANON_SHORTCUT_ORDER, KANON_EMOJI_SUGGESTIONS, KANON_AUTO_CAPITALIZE,
   KANON_DOUBLE_SPACE_PERIOD, KANON_SENTENCE_START, KANON_GAMING_UNLOCKED, KANON_GAMING_EFFECT, KANON_GAMING_SPEED,
-  KANON_URL_FIELD_KEY
+  KANON_URL_FIELD_KEY, KANON_KEY_EDGE_CORRECTION
 } from './AppStorageKeys';
 import common from '@ohos.app.ability.common';
 import preferences from '@ohos.data.preferences';
@@ -107,6 +107,7 @@ function publishSettings(previous: KeyboardSettingsSnapshot | undefined): void {
   setValue(KANON_GAMING_SPEED, snapshot.gamingSpeed);
   setValue(KANON_AUTO_CAPITALIZE, snapshot.autoCapitalize);
   setValue(KANON_DOUBLE_SPACE_PERIOD, snapshot.doubleSpacePeriod);
+  setValue(KANON_KEY_EDGE_CORRECTION, snapshot.keyEdgeCorrection);
   if (!snapshot.autoCapitalize) { setValue(KANON_SENTENCE_START, false); }
   setValue(KANON_KEY_GAP, snapshot.keyGap);
   setValue(KANON_CANDIDATE_FONT_SIZE, snapshot.candidateFontSize);

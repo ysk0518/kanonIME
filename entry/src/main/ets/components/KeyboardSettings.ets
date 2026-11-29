@@ -280,6 +280,7 @@ export struct KeyboardSettings {
       case SettingsToggle.EmojiSuggestions: return this.snapshot.emojiSuggestions;
       case SettingsToggle.AutoCapitalize: return this.snapshot.autoCapitalize;
       case SettingsToggle.DoubleSpacePeriod: return this.snapshot.doubleSpacePeriod;
+      case SettingsToggle.KeyEdgeCorrection: return this.snapshot.keyEdgeCorrection;
     }
   }
 
@@ -365,6 +366,7 @@ export struct KeyboardSettings {
     switch (setting) {
       case SettingsToggle.EmojiSuggestions: return $r('app.string.settings_emoji_suggestions');
       case SettingsToggle.AutoCapitalize: return $r('app.string.settings_auto_capitalize');
+      case SettingsToggle.KeyEdgeCorrection: return $r('app.string.settings_key_edge_correction');
       default: return $r('app.string.settings_double_space_period');
     }
   }
@@ -382,8 +384,9 @@ export struct KeyboardSettings {
             ForEach(group.smartInput, (setting: SettingsToggle, index: number) => {
               if (index > 0) { this.divider() }
               this.toggleRow(this.smartInputTitle(setting), setting, `keyboard_config_smart_input_${setting}`,
-                setting === SettingsToggle.EmojiSuggestions ? $r('app.string.settings_summary_japanese') :
-                  $r('app.string.settings_summary_english'))
+                setting === SettingsToggle.EmojiSuggestions || setting === SettingsToggle.KeyEdgeCorrection ?
+                  $r('app.string.settings_summary_japanese') : $r('app.string.settings_summary_english'),
+                setting === SettingsToggle.KeyEdgeCorrection ? $r('app.string.settings_key_edge_correction_help') : undefined)
             }, (setting: SettingsToggle) => setting.toString())
           } else {
             ForEach(settingsMenuRows(group, this.snapshot.gamingUnlocked), (row: SettingsMenuRow, index: number) => {
@@ -444,12 +447,16 @@ export struct KeyboardSettings {
   }
 
   @Builder
-  toggleRow(title: Resource, setting: SettingsToggle, id: string, summary: Resource | undefined = undefined) {
+  toggleRow(title: Resource, setting: SettingsToggle, id: string, summary: Resource | undefined = undefined,
+    description: Resource | undefined = undefined) {
     Row({ space: 12 }) {
       Column({ space: 4 }) {
         Text(title).fontSize(18).fontColor($r('app.color.text_normal')).width('100%')
         if (summary !== undefined) {
           Text(summary).fontSize(14).fontColor($r('app.color.settings_accent')).width('100%')
+        }
+        if (description !== undefined) {
+          this.help(description)
         }
       }.layoutWeight(1)
       Toggle({ type: ToggleType.Switch, isOn: this.toggleValue(setting) })

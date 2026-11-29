@@ -9,6 +9,11 @@ export const DEFAULT_KEY_PREVIEW_ENABLED: boolean = true;
 export const DEFAULT_EMOJI_SUGGESTIONS: boolean = true;
 export const DEFAULT_AUTO_CAPITALIZE: boolean = true;
 export const DEFAULT_DOUBLE_SPACE_PERIOD: boolean = true;
+export const DEFAULT_KEY_EDGE_CORRECTION: boolean = true;
+
+export function keyEdgeCorrectionSetting(value: boolean | undefined): boolean {
+  return typeof value === 'boolean' ? value : DEFAULT_KEY_EDGE_CORRECTION;
+}
 
 export function layoutOrder(value: string): string[] {
   const result: string[] = [];

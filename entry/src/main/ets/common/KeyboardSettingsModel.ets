@@ -1,6 +1,7 @@
 import { DEFAULT_LAYOUT_ORDER, DEFAULT_FLICK_ENABLED, DEFAULT_FLICK_DISTANCE, DEFAULT_LONG_PRESS_MS,
   DEFAULT_KEY_PREVIEW_ENABLED, DEFAULT_HAPTIC_LEVEL, DEFAULT_KEY_SOUND_LEVEL, KEYBOARD_LAYOUTS,
-  DEFAULT_EMOJI_SUGGESTIONS, DEFAULT_AUTO_CAPITALIZE, DEFAULT_DOUBLE_SPACE_PERIOD, languageLayouts } from './KeyboardConfigValues';
+  DEFAULT_EMOJI_SUGGESTIONS, DEFAULT_AUTO_CAPITALIZE, DEFAULT_DOUBLE_SPACE_PERIOD, DEFAULT_KEY_EDGE_CORRECTION,
+  keyEdgeCorrectionSetting, languageLayouts } from './KeyboardConfigValues';
 import { DEFAULT_SHORTCUT_ORDER, SHORTCUT_IDS, shortcutOrder } from './ShortcutConfigValues';
 import { DEFAULT_GAMING_EFFECT, DEFAULT_GAMING_SPEED, DEFAULT_GAMING_UNLOCKED, GamingEffect, gamingEffect,
   validGamingSpeed } from './GamingEffectModel';
@@ -30,6 +31,7 @@ export class KeyboardSettingsSnapshot {
   gamingSolidColor: number = DEFAULT_GAMING_SOLID_COLOR;
   autoCapitalize: boolean = DEFAULT_AUTO_CAPITALIZE;
   doubleSpacePeriod: boolean = DEFAULT_DOUBLE_SPACE_PERIOD;
+  keyEdgeCorrection: boolean = DEFAULT_KEY_EDGE_CORRECTION;
   keyGap: number = DEFAULT_KEY_GAP;
   candidateFontSize: number = DEFAULT_CANDIDATE_FONT_SIZE;
   candidateRows: number = DEFAULT_CANDIDATE_ROWS;
@@ -57,6 +59,7 @@ export interface KeyboardSettingsPatch {
   gamingSolidColor?: number;
   autoCapitalize?: boolean;
   doubleSpacePeriod?: boolean;
+  keyEdgeCorrection?: boolean;
   keyGap?: number;
   candidateFontSize?: number;
   candidateRows?: number;
@@ -123,6 +126,7 @@ export function validSettingsPatch(patch: KeyboardSettingsPatch): boolean {
     (patch.gamingSpeed === undefined || validGamingSpeed(patch.gamingSpeed)) &&
     (patch.autoCapitalize === undefined || typeof patch.autoCapitalize === 'boolean') &&
     (patch.doubleSpacePeriod === undefined || typeof patch.doubleSpacePeriod === 'boolean') &&
+    (patch.keyEdgeCorrection === undefined || typeof patch.keyEdgeCorrection === 'boolean') &&
     (patch.keyGap === undefined || inRange(patch.keyGap, MIN_KEY_GAP, MAX_KEY_GAP)) &&
     (patch.candidateFontSize === undefined || Number.isInteger(patch.candidateFontSize) && inRange(patch.candidateFontSize, MIN_CANDIDATE_FONT_SIZE, MAX_CANDIDATE_FONT_SIZE)) &&
     (patch.candidateRows === undefined || patch.candidateRows === 1 || patch.candidateRows === 2) &&
@@ -134,7 +138,7 @@ export function validSettingsPatch(patch: KeyboardSettingsPatch): boolean {
 }
 
 export function validSettingsSnapshot(snapshot: KeyboardSettingsSnapshot): boolean {
-  // copySettings normalizes missing or invalid URL key values without discarding the snapshot.
+  // copySettings normalizes missing or invalid URL key and key edge correction values.
   return !!snapshot && snapshot.schema === 1 && Number.isSafeInteger(snapshot.revision) && snapshot.revision >= 0 &&
     validLayouts(snapshot.layoutOrder) && typeof snapshot.flickEnabled === 'boolean' &&
     (snapshot.toggleInputEnabled === undefined || typeof snapshot.toggleInputEnabled === 'boolean') &&
@@ -165,6 +169,7 @@ export function copySettings(snapshot: KeyboardSettingsSnapshot): KeyboardSettin
   copy.gamingSolidColor = normalizeGamingSolidColor(copy.gamingSolidColor);
   if (copy.autoCapitalize === undefined) { copy.autoCapitalize = DEFAULT_AUTO_CAPITALIZE; }
   if (copy.doubleSpacePeriod === undefined) { copy.doubleSpacePeriod = DEFAULT_DOUBLE_SPACE_PERIOD; }
+  copy.keyEdgeCorrection = keyEdgeCorrectionSetting(copy.keyEdgeCorrection);
   if (copy.toggleInputEnabled === undefined) { copy.toggleInputEnabled = DEFAULT_TOGGLE_INPUT_ENABLED; }
   if (copy.keyGap === undefined) { copy.keyGap = DEFAULT_KEY_GAP; }
   if (copy.candidateFontSize === undefined) { copy.candidateFontSize = DEFAULT_CANDIDATE_FONT_SIZE; }
@@ -191,6 +196,7 @@ export function applySettingsPatch(snapshot: KeyboardSettingsSnapshot, patch: Ke
   if (patch.gamingSolidColor !== undefined) { next.gamingSolidColor = normalizeGamingSolidColor(patch.gamingSolidColor); }
   if (patch.autoCapitalize !== undefined) { next.autoCapitalize = patch.autoCapitalize; }
   if (patch.doubleSpacePeriod !== undefined) { next.doubleSpacePeriod = patch.doubleSpacePeriod; }
+  if (patch.keyEdgeCorrection !== undefined) { next.keyEdgeCorrection = patch.keyEdgeCorrection; }
   if (patch.keyGap !== undefined) { next.keyGap = Math.round(patch.keyGap); }
   if (patch.candidateFontSize !== undefined) { next.candidateFontSize = patch.candidateFontSize; }
   if (patch.candidateRows !== undefined) { next.candidateRows = patch.candidateRows; }
@@ -222,6 +228,7 @@ export function mergeSettingsPatch(base: KeyboardSettingsPatch, patch: KeyboardS
   if (patch.gamingSolidColor !== undefined) { merged.gamingSolidColor = normalizeGamingSolidColor(patch.gamingSolidColor); }
   if (patch.autoCapitalize !== undefined) { merged.autoCapitalize = patch.autoCapitalize; }
   if (patch.doubleSpacePeriod !== undefined) { merged.doubleSpacePeriod = patch.doubleSpacePeriod; }
+  if (patch.keyEdgeCorrection !== undefined) { merged.keyEdgeCorrection = patch.keyEdgeCorrection; }
   if (patch.keyGap !== undefined) { merged.keyGap = patch.keyGap; }
   if (patch.candidateFontSize !== undefined) { merged.candidateFontSize = patch.candidateFontSize; }
   if (patch.candidateRows !== undefined) { merged.candidateRows = patch.candidateRows; }

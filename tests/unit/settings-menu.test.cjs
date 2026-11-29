@@ -22,14 +22,15 @@ test('P55: the menu groups route to their dedicated pages in order', () => {
   ]);
 });
 
-test('P56: the smart input card exposes three independent switches and reset restores them', () => {
+test('P56: the smart input card exposes the original independent switches and reset restores them', () => {
   const group = SETTINGS_MENU[2];
-  assert.deepEqual(group.smartInput, [Toggle.EmojiSuggestions, Toggle.AutoCapitalize, Toggle.DoubleSpacePeriod]);
+  const original = group.smartInput.filter(toggle => toggle !== Toggle.KeyEdgeCorrection);
+  assert.deepEqual(original, [Toggle.EmojiSuggestions, Toggle.AutoCapitalize, Toggle.DoubleSpacePeriod]);
   assert.deepEqual(SETTINGS_MENU[1].rows.map(row => row.page), [Page.JapaneseInput]);
   assert.equal(SETTINGS_MENU[3].styleHeading, true);
   const fields = ['emojiSuggestions', 'autoCapitalize', 'doubleSpacePeriod'];
   let snapshot = new KeyboardSettingsSnapshot();
-  for (const [index, toggle] of group.smartInput.entries()) {
+  for (const [index, toggle] of original.entries()) {
     const patch = settingsTogglePatch(toggle, false);
     assert.deepEqual(patch, { [fields[index]]: false });
     assert.deepEqual(settingsTogglePatch(toggle, true), { [fields[index]]: true });
@@ -37,6 +38,22 @@ test('P56: the smart input card exposes three independent switches and reset res
   }
   const reset = applySettingsPatch(snapshot, settingsReset().patch);
   for (const field of fields) { assert.equal(reset[field], true); }
+});
+
+test('P65: the key correction switch saves immediately and reset syncs to the IME', async () => {
+  assert.equal(SETTINGS_MENU[2].smartInput.at(-1), Toggle.KeyEdgeCorrection);
+  const r = await pair();
+  for (const value of [false, true, false]) {
+    const patch = settingsTogglePatch(Toggle.KeyEdgeCorrection, value);
+    assert.deepEqual(patch, { keyEdgeCorrection: value });
+    await r.app.core.save(patch, false);
+    assert.equal(r.app.state.record.snapshot.keyEdgeCorrection, value);
+    await r.pump();
+    assert.equal(r.ime.state.applied.at(-1).snapshot.keyEdgeCorrection, value);
+  }
+  await r.app.core.save(settingsReset().patch, false);
+  await r.pump();
+  assert.equal(r.ime.state.applied.at(-1).snapshot.keyEdgeCorrection, true);
 });
 
 test('P55: summaries use the enabled language order and saved background state', () => {
