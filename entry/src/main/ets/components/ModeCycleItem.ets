@@ -1,6 +1,7 @@
 import { photoKeyColor } from '../common/KeyboardKeyPalette';
-import { gamingControlPressed, gamingKeyColor, gamingKeyOutline, gamingKeyCenter, gamingKeyTint } from '../common/GamingKeyFeedback';
+import { gamingControlPressed, gamingKeyColor, gamingKeyOutline, gamingKeyCenter, gamingKeyTint, gamingWaveTargets } from '../common/GamingKeyFeedback';
 import { GamingPoint } from '../common/GamingEffectModel';
+import { GamingWaveLook, NO_GAMING_WAVE } from '../common/GamingWaveTargets';
 import { backgroundKeyColor } from '../common/KeyboardBackground';
 import { kanonIme } from '../kanon/KanonIme';
 import { refreshSharedLayoutOrder } from '../common/KeyboardConfig';
@@ -13,8 +14,11 @@ import { keyboardHaptics } from '../common/KeyboardHaptics';
 export struct ModeCycleItem {
   @StorageProp('kanonBackgroundHasPhoto') hasBackgroundPhoto: boolean = false;
   @StorageProp('kanonGamingPhase') gamingPhase: number = -1;
-  @StorageProp('kanonGamingWaveTime') gamingTime: number = 0;
+  @State private gamingWave: GamingWaveLook = NO_GAMING_WAVE;
   @State private gamingCenter: GamingPoint | undefined = undefined;
+  private onGamingWave: (look: GamingWaveLook) => void = (look: GamingWaveLook): void => {
+    this.gamingWave = look;
+  };
   @State private gamingPressed: boolean = false;
   @StorageLink('kanonBackgroundKeyOpacity') backgroundKeyOpacity: number = 100;
   @StorageLink('kanonBackgroundThemeVersion') backgroundThemeVersion: number = 0;
@@ -69,23 +73,25 @@ export struct ModeCycleItem {
     }
   }
 
+  aboutToDisappear(): void { gamingWaveTargets.unregister(this.onGamingWave); }
+
   build() {
     Stack({ alignContent: Alignment.Center }) {
       if (this.converts()) {
         Text($r('app.string.keyboard_convert')).fontSize(16).maxFontScale(1).maxLines(1)
-          .fontColor(gamingKeyColor(this.gamingPhase, this.gamingTime, this.gamingCenter, photoKeyColor($r('app.color.key_text'), this.hasBackgroundPhoto)))
+          .fontColor(gamingKeyColor(this.gamingPhase, this.gamingWave, this.gamingCenter, photoKeyColor($r('app.color.key_text'), this.hasBackgroundPhoto)))
       } else {
         Row({ space: 1 }) {
-          Text('あ').fontSize(14).maxFontScale(1).maxLines(1).fontColor(gamingKeyColor(this.gamingPhase, this.gamingTime, this.gamingCenter,
+          Text('あ').fontSize(14).maxFontScale(1).maxLines(1).fontColor(gamingKeyColor(this.gamingPhase, this.gamingWave, this.gamingCenter,
             photoKeyColor(this.active() === 'あ' ? $r('app.color.candidate_accent') :
               $r('app.color.key_item_normal_text'), this.hasBackgroundPhoto)))
             .fontWeight(this.gamingPhase >= 0 && this.active() === 'あ' ? FontWeight.Bold : FontWeight.Normal)
-          Text('A').fontSize(14).maxFontScale(1).maxLines(1).fontColor(gamingKeyColor(this.gamingPhase, this.gamingTime, this.gamingCenter,
+          Text('A').fontSize(14).maxFontScale(1).maxLines(1).fontColor(gamingKeyColor(this.gamingPhase, this.gamingWave, this.gamingCenter,
             photoKeyColor(this.active() === 'A' ? $r('app.color.candidate_accent') :
               $r('app.color.key_item_normal_text'), this.hasBackgroundPhoto)))
             .fontWeight(this.gamingPhase >= 0 && this.active() === 'A' ? FontWeight.Bold : FontWeight.Normal)
           if (this.flick) {
-            Text('1').fontSize(14).maxFontScale(1).maxLines(1).fontColor(gamingKeyColor(this.gamingPhase, this.gamingTime, this.gamingCenter,
+            Text('1').fontSize(14).maxFontScale(1).maxLines(1).fontColor(gamingKeyColor(this.gamingPhase, this.gamingWave, this.gamingCenter,
               photoKeyColor(this.active() === '1' ? $r('app.color.candidate_accent') :
                 $r('app.color.key_item_normal_text'), this.hasBackgroundPhoto)))
               .fontWeight(this.gamingPhase >= 0 && this.active() === '1' ? FontWeight.Bold : FontWeight.Normal)
@@ -98,9 +104,12 @@ export struct ModeCycleItem {
     .backgroundColor(backgroundKeyColor($r('app.color.key_item_gray'),
       this.backgroundKeyOpacity, this.backgroundThemeVersion, this.hasBackgroundPhoto))
     .borderRadius(this.keyRadius)
-    .outline(gamingKeyOutline(this.gamingPhase, this.gamingTime, this.gamingCenter, this.keyRadius, this.gamingPressed))
-    .linearGradient(gamingKeyTint(this.gamingTime, this.gamingCenter))
-    .onAreaChange((_old: Area, area: Area) => { this.gamingCenter = gamingKeyCenter(area); })
+    .outline(gamingKeyOutline(this.gamingPhase, this.gamingWave, this.gamingCenter, this.keyRadius, this.gamingPressed))
+    .linearGradient(gamingKeyTint(this.gamingWave))
+    .onAreaChange((_old: Area, area: Area) => {
+      this.gamingCenter = gamingKeyCenter(area);
+      gamingWaveTargets.register(this.gamingCenter, this.onGamingWave);
+    })
     .enabled(!this.numericOnly())
     .opacity(this.numericOnly() ? 0.7 : 1)
     .accessibilityText(this.accessibilityLabel())

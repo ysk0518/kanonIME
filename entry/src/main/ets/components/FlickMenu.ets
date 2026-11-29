@@ -12,21 +12,15 @@ import { kanonIme } from '../kanon/KanonIme';
 import { KeyStyle, StyleConfiguration } from '../common/StyleConfiguration';
 import { FLICK_ACTION_COLUMN_WIDTH, FLICK_SIDE_PADDING } from '../common/KeyboardLayout';
 import { keyboardHaptics } from '../common/KeyboardHaptics';
-import { gamingControlPressed, gamingKeyColor, gamingKeyOutline, gamingKeyCenter, gamingKeyTint } from '../common/GamingKeyFeedback';
+import { gamingControlPressed, gamingKeyColor, gamingKeyOutline, gamingKeyCenter, gamingKeyTint, gamingWaveTargets } from '../common/GamingKeyFeedback';
 import { GamingPoint } from '../common/GamingEffectModel';
+import { GamingWaveLook, NO_GAMING_WAVE } from '../common/GamingWaveTargets';
 
 @Component
 export struct FlickMenu {
-  @StorageProp('kanonBackgroundHasPhoto') hasBackgroundPhoto: boolean = false;
-  @StorageLink('kanonBackgroundKeyOpacity') backgroundKeyOpacity: number = 100;
-  @StorageLink('kanonBackgroundThemeVersion') backgroundThemeVersion: number = 0;
   @StorageLink('inputStyle') inputStyle: KeyStyle = StyleConfiguration.getSavedInputStyle();
   @StorageLink('kanonLayout') layout: string = 'jp_flick';
   @State private englishUpper: boolean = false;
-  @StorageProp('kanonGamingPhase') gamingPhase: number = -1;
-  @StorageProp('kanonGamingWaveTime') gamingTime: number = 0;
-  @State private controlCenters: (GamingPoint | undefined)[] =
-    [undefined, undefined, undefined, undefined, undefined, undefined, undefined, undefined, undefined];
   @State private pressedControl: number = -1;
   // The session reports a sentence start in English (Samsung Keyboard's automatic capitals).
   @StorageLink('kanonSentenceStart') @Watch('applySentenceStart') sentenceStart: boolean = false;
@@ -50,49 +44,31 @@ export struct FlickMenu {
 
   @Builder
   control(label: string, action: number) {
-    Text(label)
-      .minFontSize(8).maxFontSize(action === 5 ? 14 : 16)
-      .maxFontScale(Math.max(1, Math.min(1.5, this.inputStyle.basicButtonHeight / 24)))
-      .heightAdaptivePolicy(TextHeightAdaptivePolicy.MIN_FONT_SIZE_FIRST)
-      .maxLines(1).textOverflow({ overflow: TextOverflow.Ellipsis })
-      .fontColor(gamingKeyColor(this.gamingPhase, this.gamingTime, this.controlCenters[action],
-        photoKeyColor(action === 8 && this.englishUpper ? $r('app.color.candidate_accent') : $r('app.color.key_text'),
-          this.hasBackgroundPhoto)))
-      .fontWeight(action === 8 && this.englishUpper ? FontWeight.Medium : FontWeight.Normal)
-      .textAlign(TextAlign.Center)
-      .width('100%')
-      .height('100%')
-      .backgroundColor(backgroundKeyColor(action === 8 && this.englishUpper
-        ? $r('app.color.candidate_selected') : $r('app.color.key_item_gray'),
-        this.backgroundKeyOpacity, this.backgroundThemeVersion, this.hasBackgroundPhoto))
-      .accessibilityText(action === 8 ? (this.englishUpper ? '小文字に切り替え' : '次の英字を大文字にする') :
-        action === 1 ? '直前の確定を取り消す' : label)
-      .borderRadius(6)
-      .outline(gamingKeyOutline(this.gamingPhase, this.gamingTime, this.controlCenters[action], 6, this.pressedControl === action))
-      .linearGradient(gamingKeyTint(this.gamingTime, this.controlCenters[action]))
-      .onAreaChange((_old: Area, area: Area) => { this.controlCenters[action] = gamingKeyCenter(area); })
-      .onTouch((event: TouchEvent) => {
-        if (gamingControlPressed(event, this.gamingPhase, this.pressedControl === action)) {
-          this.pressedControl = action;
-        } else if (this.pressedControl === action) { this.pressedControl = -1; }
-      })
-      .onClick(() => {
-        if (action === 1) {
-          if (kanonIme.toggleInputEnabled()) { kanonIme.keyToggleBack(); }
-          else { kanonIme.keyUndo(); }
-        }
-        else if (action === 2) { kanonIme.keyMove(inputMethodEngine.CURSOR_LEFT); }
-        else if (action === 4) { kanonIme.keyDelete(); }
-        else if (action === 5) { kanonIme.keySpace(); }
-        else if (action === 6) {
-          if (kanonIme.toggleInputEnabled()) { kanonIme.keyToggleRight(); }
-          else { kanonIme.keyMove(inputMethodEngine.CURSOR_RIGHT); }
-        }
-        else if (action === 8) {
-          keyboardHaptics.key(); kanonIme.endToggleInput(); this.autoUpper = false; this.englishUpper = !this.englishUpper;
-        }
-      })
-      .id(`flick_control_${action}`)
+    FlickControl({ label: label, action: action, pressed: this.pressedControl === action,
+      fontScale: Math.max(1, Math.min(1.5, this.inputStyle.basicButtonHeight / 24)),
+      upperShift: action === 8 && this.englishUpper,
+      onControlTouch: (event: TouchEvent, phase: number) => {
+        if (gamingControlPressed(event, phase, this.pressedControl === action)) { this.pressedControl = action; }
+        else if (this.pressedControl === action) { this.pressedControl = -1; }
+      },
+      onActivate: () => this.activateControl(action) })
+  }
+
+  private activateControl(action: number): void {
+    if (action === 1) {
+      if (kanonIme.toggleInputEnabled()) { kanonIme.keyToggleBack(); }
+      else { kanonIme.keyUndo(); }
+    }
+    else if (action === 2) { kanonIme.keyMove(inputMethodEngine.CURSOR_LEFT); }
+    else if (action === 4) { kanonIme.keyDelete(); }
+    else if (action === 5) { kanonIme.keySpace(); }
+    else if (action === 6) {
+      if (kanonIme.toggleInputEnabled()) { kanonIme.keyToggleRight(); }
+      else { kanonIme.keyMove(inputMethodEngine.CURSOR_RIGHT); }
+    }
+    else if (action === 8) {
+      keyboardHaptics.key(); kanonIme.endToggleInput(); this.autoUpper = false; this.englishUpper = !this.englishUpper;
+    }
   }
 
   aboutToAppear(): void { this.applySentenceStart(); }
@@ -121,7 +97,7 @@ export struct FlickMenu {
             (values: string[], index: number) => {
             Column() {
               if (this.layout === 'en_flick' && values[0] === 'shift') {
-                this.control(this.englishUpper ? 'A/a' : 'a/A', 8)
+                this.control('', 8)
               } else {
                 FlickKey({ values: values, modifier: values[0] === '小゛゜',
                   english: this.layout === 'en_flick', uppercase: this.englishUpper,
@@ -148,5 +124,57 @@ export struct FlickMenu {
     .width('100%')
     .constraintSize({ maxWidth: 720 })
     .height('100%')
+  }
+}
+
+@Component
+struct FlickControl {
+  @StorageProp('kanonBackgroundHasPhoto') hasBackgroundPhoto: boolean = false;
+  @StorageLink('kanonBackgroundKeyOpacity') backgroundKeyOpacity: number = 100;
+  @StorageLink('kanonBackgroundThemeVersion') backgroundThemeVersion: number = 0;
+  @StorageProp('kanonGamingPhase') gamingPhase: number = -1;
+  @Prop label: string = '';
+  @Prop action: number = 0;
+  @Prop pressed: boolean = false;
+  @Prop fontScale: number = 1;
+  @Prop upperShift: boolean = false;
+  onControlTouch: (event: TouchEvent, phase: number) => void = (_event: TouchEvent, _phase: number): void => {};
+  onActivate: () => void = () => {};
+  @State private gamingCenter: GamingPoint | undefined = undefined;
+  @State private gamingWave: GamingWaveLook = NO_GAMING_WAVE;
+  private onGamingWave: (look: GamingWaveLook) => void = (look: GamingWaveLook): void => {
+    this.gamingWave = look;
+  };
+
+  aboutToDisappear(): void { gamingWaveTargets.unregister(this.onGamingWave); }
+
+  build() {
+    Text(this.action === 8 ? (this.upperShift ? 'A/a' : 'a/A') : this.label)
+      .minFontSize(8).maxFontSize(this.action === 5 ? 14 : 16)
+      .maxFontScale(this.fontScale)
+      .heightAdaptivePolicy(TextHeightAdaptivePolicy.MIN_FONT_SIZE_FIRST)
+      .maxLines(1).textOverflow({ overflow: TextOverflow.Ellipsis })
+      .fontColor(gamingKeyColor(this.gamingPhase, this.gamingWave, this.gamingCenter,
+        photoKeyColor(this.upperShift ? $r('app.color.candidate_accent') : $r('app.color.key_text'),
+          this.hasBackgroundPhoto)))
+      .fontWeight(this.upperShift ? FontWeight.Medium : FontWeight.Normal)
+      .textAlign(TextAlign.Center)
+      .width('100%')
+      .height('100%')
+      .backgroundColor(backgroundKeyColor(this.upperShift
+        ? $r('app.color.candidate_selected') : $r('app.color.key_item_gray'),
+        this.backgroundKeyOpacity, this.backgroundThemeVersion, this.hasBackgroundPhoto))
+      .accessibilityText(this.action === 8 ? (this.upperShift ? '小文字に切り替え' : '次の英字を大文字にする') :
+        this.action === 1 ? '直前の確定を取り消す' : this.label)
+      .borderRadius(6)
+      .outline(gamingKeyOutline(this.gamingPhase, this.gamingWave, this.gamingCenter, 6, this.pressed))
+      .linearGradient(gamingKeyTint(this.gamingWave))
+      .onAreaChange((_old: Area, area: Area) => {
+        this.gamingCenter = gamingKeyCenter(area);
+        gamingWaveTargets.register(this.gamingCenter, this.onGamingWave);
+      })
+      .onTouch((event: TouchEvent) => this.onControlTouch(event, this.gamingPhase))
+      .onClick(() => this.onActivate())
+      .id(`flick_control_${this.action}`)
   }
 }

@@ -1,25 +1,11 @@
 import { ColorMetrics } from '@ohos.arkui.node';
-import { KANON_GAMING_WAVE_TIME } from './AppStorageKeys';
 import { pachinkoKeyNotifications } from './PachinkoModel';
-import { GAMING_GOLD_PHASE, GamingPoint, GamingWaveFrame, GamingWaveSample,
-  gamingWaveSample } from './GamingEffectModel';
+import { GAMING_GOLD_PHASE, GamingPoint, GamingWaveFrame } from './GamingEffectModel';
 import { gamingLightingColors, mixGamingChannel } from './GamingLightingModel';
+import { GamingWaveLook, GamingWaveTargets } from './GamingWaveTargets';
 
-const NO_WAVE: GamingWaveSample = { intensity: 0, hue: 0 };
 const NO_TINT: LinearGradientOptions = { colors: [[Color.Transparent, 0], [Color.Transparent, 1]] };
-let waveFrame: GamingWaveFrame | undefined = undefined;
-let waveDark: boolean = false;
-const waveSamples: Map<GamingPoint, GamingWaveSample> = new Map<GamingPoint, GamingWaveSample>();
-
-function waveSample(now: number, center: GamingPoint | undefined): GamingWaveSample {
-  const frame: GamingWaveFrame | undefined = waveFrame;
-  if (now === 0 || frame === undefined || frame.now !== now || center === undefined) { return NO_WAVE; }
-  const cached: GamingWaveSample | undefined = waveSamples.get(center);
-  if (cached !== undefined) { return cached; }
-  const sample: GamingWaveSample = gamingWaveSample(center, frame);
-  waveSamples.set(center, sample);
-  return sample;
-}
+export const gamingWaveTargets: GamingWaveTargets = new GamingWaveTargets();
 
 export function gamingKeyCenter(area: Area): GamingPoint {
   const x: number = Number(area.globalPosition.x) + Number(area.width) / 2;
@@ -28,14 +14,12 @@ export function gamingKeyCenter(area: Area): GamingPoint {
 }
 
 export function publishGamingWave(frame: GamingWaveFrame | undefined): void {
-  waveFrame = frame;
-  waveSamples.clear();
-  AppStorage.setOrCreate(KANON_GAMING_WAVE_TIME, frame === undefined ? 0 : frame.now);
+  gamingWaveTargets.publish(frame);
 }
 
-export function setGamingWaveTheme(dark: boolean): void { waveDark = dark; }
+export function setGamingWaveTheme(dark: boolean): void { gamingWaveTargets.setTheme(dark); }
 
-export function gamingKeyColor(phase: number, now: number, center: GamingPoint | undefined,
+export function gamingKeyColor(phase: number, wave: GamingWaveLook, center: GamingPoint | undefined,
   fallback: ResourceColor, pressed: boolean = false): ResourceColor {
   if (phase === GAMING_GOLD_PHASE) {
     try {
@@ -43,12 +27,11 @@ export function gamingKeyColor(phase: number, now: number, center: GamingPoint |
       return base.red + base.green + base.blue > 384 ? '#ffe078' : '#885400';
     } catch (error) { return fallback; }
   }
-  const wave: GamingWaveSample = waveSample(now, center);
-  if (wave.intensity > 0) {
+  if (wave.alpha > 0) {
     try {
       const base: ColorMetrics = ColorMetrics.resourceColor(fallback);
-      const color: number = gamingLightingColors.phaseRgb(wave.hue, base.red + base.green + base.blue > 384);
-      const mix: number = wave.intensity;
+      const color: number = base.red + base.green + base.blue > 384 ? wave.darkRgb : wave.lightRgb;
+      const mix: number = wave.alpha / 255;
       return 0xff000000 + (mixGamingChannel(base.red, color >> 16, mix) << 16) +
         (mixGamingChannel(base.green, color >> 8, mix) << 8) + mixGamingChannel(base.blue, color, mix);
     } catch (error) { return fallback; }
@@ -62,12 +45,11 @@ function flowColor(phase: number, x: number, fallback: ResourceColor, pressed: b
   return 0xff000000 + gamingLightingColors.flowRgb(phase, x, pressed, outline);
 }
 
-export function gamingKeyOutline(phase: number, now: number, center: GamingPoint | undefined,
+export function gamingKeyOutline(phase: number, wave: GamingWaveLook, center: GamingPoint | undefined,
   radius: number, pressed: boolean = false): OutlineOptions {
   if (phase === GAMING_GOLD_PHASE) { return { width: 2, color: '#e7ab29', radius: radius }; }
-  const wave: GamingWaveSample = waveSample(now, center);
-  if (wave.intensity > 0) {
-    return { width: 2, color: waveColor(wave, 255), radius: radius };
+  if (wave.alpha > 0) {
+    return { width: 2, color: wave.alpha * 0x1000000 + wave.effectRgb, radius: radius };
   }
   return {
     width: phase < 0 ? 0 : pressed ? 2 : 1,
@@ -76,17 +58,11 @@ export function gamingKeyOutline(phase: number, now: number, center: GamingPoint
   };
 }
 
-export function gamingKeyTint(now: number, center: GamingPoint | undefined): LinearGradientOptions {
-  const wave: GamingWaveSample = waveSample(now, center);
-  if (wave.intensity <= 0) { return NO_TINT; }
+export function gamingKeyTint(wave: GamingWaveLook): LinearGradientOptions {
+  if (wave.tintAlpha === 0) { return NO_TINT; }
   // A flat translucent layer follows the key surface, including its pressed background.
-  const tint: number = waveColor(wave, 54);
+  const tint: number = wave.tintAlpha * 0x1000000 + wave.effectRgb;
   return { colors: [[tint, 0], [tint, 1]] };
-}
-
-function waveColor(wave: GamingWaveSample, alpha: number): number {
-  return Math.round(alpha * wave.intensity) * 0x1000000 +
-    gamingLightingColors.phaseRgb(wave.hue, waveDark || gamingLightingColors.usesRainbow());
 }
 
 type GamingPressListener = (x: number, y: number, area: Area) => void;

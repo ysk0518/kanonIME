@@ -49,7 +49,6 @@ export const KANON_GAMING_UNLOCKED: string = 'kanonGamingUnlocked';
 export const KANON_GAMING_EFFECT: string = 'kanonGamingEffect';
 export const KANON_GAMING_PHASE: string = 'kanonGamingPhase';
 export const KANON_GAMING_SPEED: string = 'kanonGamingSpeed';
-export const KANON_GAMING_WAVE_TIME: string = 'kanonGamingWaveTime';
 export const KANON_PACHINKO_SESSION: string = 'kanonPachinkoSession';
 export const KANON_PACHINKO_REPLAY: string = 'kanonPachinkoReplay';
 export const KANON_AUTO_CAPITALIZE: string = 'kanonAutoCapitalize';

@@ -1,6 +1,7 @@
 import { photoKeyColor } from '../common/KeyboardKeyPalette';
-import { gamingKeyColor, gamingKeyOutline, gamingKeyCenter, gamingKeyTint, gamingPresses } from '../common/GamingKeyFeedback';
+import { gamingKeyColor, gamingKeyOutline, gamingKeyCenter, gamingKeyTint, gamingPresses, gamingWaveTargets } from '../common/GamingKeyFeedback';
 import { GamingPoint } from '../common/GamingEffectModel';
+import { GamingWaveLook, NO_GAMING_WAVE } from '../common/GamingWaveTargets';
 import { backgroundKeyColor } from '../common/KeyboardBackground';
 // Modified for kanonIME by ysk0518 and contributors, 2026.
 /*
@@ -34,8 +35,11 @@ import { KeyPressPosition } from '../kanon/KeyEdgeCorrection';
 export struct KeyItemNumber {
   @StorageProp('kanonBackgroundHasPhoto') hasBackgroundPhoto: boolean = false;
   @StorageProp('kanonGamingPhase') gamingPhase: number = -1;
-  @StorageProp('kanonGamingWaveTime') gamingTime: number = 0;
+  @State private gamingWave: GamingWaveLook = NO_GAMING_WAVE;
   @State private gamingCenter: GamingPoint | undefined = undefined;
+  private onGamingWave: (look: GamingWaveLook) => void = (look: GamingWaveLook): void => {
+    this.gamingWave = look;
+  };
   @StorageLink('kanonBackgroundKeyOpacity') backgroundKeyOpacity: number = 100;
   @StorageLink('kanonBackgroundThemeVersion') backgroundThemeVersion: number = 0;
   @StorageLink('kanonLongPressMs') longPressMs: number = DEFAULT_LONG_PRESS_MS;
@@ -90,7 +94,10 @@ export struct KeyItemNumber {
     this.pressPosition = undefined;
   }
 
-  aboutToDisappear(): void { this.cancelTouch(); }
+  aboutToDisappear(): void {
+    gamingWaveTargets.unregister(this.onGamingWave);
+    this.cancelTouch();
+  }
 
   private touch(event: TouchEvent): void {
     if (event.type === TouchType.Cancel) { this.cancelTouch(); return; }
@@ -160,18 +167,19 @@ export struct KeyItemNumber {
           .minFontSize(8).maxFontSize(this.inputStyle.en_fontSize)
           .maxFontScale(1.25).maxLines(1)
           .heightAdaptivePolicy(TextHeightAdaptivePolicy.MIN_FONT_SIZE_FIRST)
-          .fontColor(gamingKeyColor(this.gamingPhase, this.gamingTime, this.gamingCenter, photoKeyColor($r('app.color.key_text'), this.hasBackgroundPhoto), this.active))
+          .fontColor(gamingKeyColor(this.gamingPhase, this.gamingWave, this.gamingCenter, photoKeyColor($r('app.color.key_text'), this.hasBackgroundPhoto), this.active))
       }
     }
     .backgroundColor(backgroundKeyColor(this.active
       ? $r('app.color.key_item_normal_pressed') : $r('app.color.key_item_normal'),
       this.backgroundKeyOpacity, this.backgroundThemeVersion, this.hasBackgroundPhoto))
     .borderRadius(4)
-    .outline(gamingKeyOutline(this.gamingPhase, this.gamingTime, this.gamingCenter, 4, this.active))
-    .linearGradient(gamingKeyTint(this.gamingTime, this.gamingCenter))
+    .outline(gamingKeyOutline(this.gamingPhase, this.gamingWave, this.gamingCenter, 4, this.active))
+    .linearGradient(gamingKeyTint(this.gamingWave))
     .onTouch((event: TouchEvent) => this.touch(event))
     .onAreaChange((_old: Area, area: Area) => {
       this.gamingCenter = gamingKeyCenter(area);
+      gamingWaveTargets.register(this.gamingCenter, this.onGamingWave);
       const width: number = Number(area.width);
       const height: number = Number(area.height);
       if (this.finger >= 0 && (Math.abs(width - this.keyWidth) > 0.5 || Math.abs(height - this.keyHeight) > 0.5)) {

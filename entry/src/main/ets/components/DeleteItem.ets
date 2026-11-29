@@ -1,6 +1,7 @@
 import { photoKeyColor } from '../common/KeyboardKeyPalette';
-import { gamingKeyColor, gamingKeyOutline, gamingKeyCenter, gamingKeyTint, gamingPresses } from '../common/GamingKeyFeedback';
+import { gamingKeyColor, gamingKeyOutline, gamingKeyCenter, gamingKeyTint, gamingPresses, gamingWaveTargets } from '../common/GamingKeyFeedback';
 import { GamingPoint } from '../common/GamingEffectModel';
+import { GamingWaveLook, NO_GAMING_WAVE } from '../common/GamingWaveTargets';
 import { backgroundKeyColor } from '../common/KeyboardBackground';
 // Modified for kanonIME by ysk0518 and contributors, 2026.
 /*
@@ -28,8 +29,11 @@ export struct DeleteItem {
   @StorageProp('kanonBackgroundHasPhoto') hasBackgroundPhoto: boolean = false;
   photoThemeEnabled: boolean = true;
   @StorageProp('kanonGamingPhase') gamingPhase: number = -1;
-  @StorageProp('kanonGamingWaveTime') gamingTime: number = 0;
+  @State private gamingWave: GamingWaveLook = NO_GAMING_WAVE;
   @State private gamingCenter: GamingPoint | undefined = undefined;
+  private onGamingWave: (look: GamingWaveLook) => void = (look: GamingWaveLook): void => {
+    this.gamingWave = look;
+  };
   @StorageLink('kanonBackgroundKeyOpacity') backgroundKeyOpacity: number = 100;
   @StorageLink('kanonBackgroundThemeVersion') backgroundThemeVersion: number = 0;
   keyWidth: Resource | string | undefined = undefined;
@@ -39,7 +43,10 @@ export struct DeleteItem {
   private pressStarted: number = 0;
   private repeatTimer: number = -1;
 
-  aboutToDisappear(): void { this.stopRepeat(); }
+  aboutToDisappear(): void {
+    gamingWaveTargets.unregister(this.onGamingWave);
+    this.stopRepeat();
+  }
 
   private stopRepeat(): void {
     this.pressing = false;
@@ -96,16 +103,19 @@ export struct DeleteItem {
   build() {
     Stack() {
       Image($rawfile('delete.svg'))
-            .fillColor(gamingKeyColor(this.gamingPhase, this.gamingTime, this.gamingCenter, photoKeyColor($r('app.color.key_text'), this.photoThemeEnabled && this.hasBackgroundPhoto), this.pressing))
+            .fillColor(gamingKeyColor(this.gamingPhase, this.gamingWave, this.gamingCenter, photoKeyColor($r('app.color.key_text'), this.photoThemeEnabled && this.hasBackgroundPhoto), this.pressing))
         .width(this.inputStyle.featurePicSize)
         .height(this.inputStyle.featurePicSize)
     }
     .backgroundColor(backgroundKeyColor($r('app.color.key_item_gray'),
       this.backgroundKeyOpacity, this.backgroundThemeVersion, this.photoThemeEnabled && this.hasBackgroundPhoto))
     .borderRadius(4)
-    .outline(gamingKeyOutline(this.gamingPhase, this.gamingTime, this.gamingCenter, 4, this.pressing))
-    .linearGradient(gamingKeyTint(this.gamingTime, this.gamingCenter))
-    .onAreaChange((_old: Area, area: Area) => { this.gamingCenter = gamingKeyCenter(area); })
+    .outline(gamingKeyOutline(this.gamingPhase, this.gamingWave, this.gamingCenter, 4, this.pressing))
+    .linearGradient(gamingKeyTint(this.gamingWave))
+    .onAreaChange((_old: Area, area: Area) => {
+      this.gamingCenter = gamingKeyCenter(area);
+      gamingWaveTargets.register(this.gamingCenter, this.onGamingWave);
+    })
     .onTouch((event: TouchEvent) => {
       if (event.type === TouchType.Down) {
         if (this.pressing) {
