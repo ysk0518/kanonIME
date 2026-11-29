@@ -1,6 +1,8 @@
 # kanonIME
 
-HarmonyOS向けの日本語・英語キーボード。Mozcによる日本語変換と、12キーフリック・QWERTYに対応しています。
+HarmonyOS向けの日本語・英語キーボード。Mozcによる日本語変換と、12キーフリック・QWERTYに対応しています。キー配置や操作は Samsung キーボードを基準にしています。
+
+最新版は [1.2.0](https://github.com/ysk0518/kanonIME/releases/tag/v1.2.0) です。変更点は[変更履歴](CHANGELOG.md)を参照してください。
 
 ## キーボード
 
@@ -8,19 +10,22 @@ HarmonyOS向けの日本語・英語キーボード。Mozcによる日本語変�
 | --- | --- |
 | <img src="docs/media/keyboard-flick.png" alt="kanonIMEの日本語12キー配列" width="360"> | <img src="docs/media/keyboard-qwerty.png" alt="kanonIMEの日本語QWERTY配列" width="360"> |
 
-入力 → 候補選択 → 確定の操作例です。
+入力 → 変換 → 確定の操作例です。確定すると、次に続く語の予測が出ます。
 
-<img src="docs/media/conversion.gif" alt="日本語QWERTYで「きょう」を入力し、変換候補「今日」を選んで確定する操作" width="520">
+<img src="docs/media/conversion.gif" alt="日本語QWERTYで「きょう」を入力し、スペースで「今日」に変換して確定すると、次の語の予測候補が出る操作" width="520">
 
 ## 主な機能
 
-- 日本語・英語の12キーフリック／QWERTY、数字・記号入力
-- 日本語の予測変換、英語の単語補完、文節範囲・入力位置の調整
+- 日本語・英語の12キーフリック／QWERTY、ケータイ入力、数字・記号・絵文字の入力
+- 日本語の予測変換と、確定後に次の語を出す予測。予測候補に絵文字も出します
+- 英語の単語補完、文頭の自動大文字、スペース2回でピリオド
+- 日本語のローマ字入力で、キーの境目を押したときの押し間違いの補正
+- 候補の長押しで学習を削除、文節範囲・入力位置の調整
 - クリップボード履歴・ピン留め、テキスト編集
 - 端末設定に追従するライト／ダーク配色、画像・GIFの背景
-- キーボードの高さ・キー間隔・振動・ショートカットのカスタマイズ
+- キーボードの高さ・キー間隔・候補の文字サイズと段数・振動・キー音・ツールバーのカスタマイズ
 
-「あA1」で日本語・英語・数字、左下の配列キーで12キー／QWERTYを切り替えます。詳しい操作は[使い方](docs/USAGE.md)を参照してください。
+12キーの「あA1」で日本語・英語・数字、QWERTYの「あA」で日本語・英語、🌐で12キー／QWERTYを切り替えます。詳しい操作は[使い方](docs/USAGE.md)を参照してください。
 
 ## 導入
 
@@ -34,9 +39,10 @@ HarmonyOS向けの日本語・英語キーボード。Mozcによる日本語変�
 
 ## 資料
 
+- [変更履歴](CHANGELOG.md)
 - [使い方・設定](docs/USAGE.md)
 - [ビルド・実機導入・開発](docs/DEVELOPMENT.md)
-- [テストの実行方法](tests/README.md)
+- [テストの実行方法](tests/README.md)・[実機操作の道具](docs/DEVICE_TOOLS.md)・[速さの計測](docs/PERFORMANCE.md)
 - [入力動作の仕様](docs/INPUT_BEHAVIOR.md)・[実装仕様](docs/KANON_SPEC.md)
 
 ## ライセンス
