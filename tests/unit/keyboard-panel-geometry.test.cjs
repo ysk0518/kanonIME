@@ -79,3 +79,24 @@ test('P31: short landscape falls back to one candidate row and invalid density f
   }
   assert.deepEqual(panelStyleSize(300, 20, settings), { width: 300, height: 1 });
 });
+
+test('P31: the panel layout key changes only with size, density, rotation or display', () => {
+  const { panelDisplayKey } = require('../../entry/src/main/ets/common/KeyboardPanelGeometry.ets');
+  const base = panelDisplayKey(0, 1260, 2844, 3.5, 0);
+  assert.equal(panelDisplayKey(0, 1260, 2844, 3.5, 0), base);
+  for (const changed of [panelDisplayKey(1, 1260, 2844, 3.5, 0), panelDisplayKey(0, 2844, 1260, 3.5, 0),
+    panelDisplayKey(0, 1260, 2844, 3, 0), panelDisplayKey(0, 1260, 2844, 3.5, 1)]) {
+    assert.notEqual(changed, base);
+  }
+});
+
+test('P31: a display event that keeps the layout key does not adjust the panel', () => {
+  const { readFileSync } = require('node:fs');
+  const file = 'model/KeyboardController.ets';
+  const text = readFileSync(require.resolve(`../../entry/src/main/ets/${file}`), 'utf8');
+  const mutation = process.env.KANON_TEST_MUTATION;
+  const controller = mutation ? require('../support/source-mutations.cjs').mutate(file, text, mutation) : text.replace(/\r\n/g, '\n');
+  // Touches switch the refresh rate, which also fires display 'change' (issue #83).
+  assert.match(controller, /displayChanged[^]*?if \(this\.currentDisplayKey\(\) === this\.panelDisplayKey\) \{ return; \}[^]*?this\.resizePanel\(\);/);
+  assert.match(controller, /this\.panelDisplayKey = panelDisplayKey\(screen\.id, screen\.width, screen\.height, screen\.densityPixels, screen\.rotation\);/);
+});

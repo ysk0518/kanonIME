@@ -44,6 +44,16 @@ export function panelScreen(widthPx: number, heightPx: number, densityPixels: nu
   };
 }
 
+/**
+ * What the panel layout depends on. display.on('change') also fires when the
+ * refresh rate switches, which happens on every touch, and adjusting the panel
+ * then makes the system re-run the keyboard layout animation (issue #83).
+ */
+export function panelDisplayKey(id: number, widthPx: number, heightPx: number, densityPixels: number,
+  rotation: number): string {
+  return `${id}:${widthPx}x${heightPx}@${densityPixels}r${rotation}`;
+}
+
 export function keyboardPanelHeight(width: number, height: number, percent: number, settings: PanelSettings): number {
   return candidatePanelHeight(width, height, settings.fontScale, percent, settings.candidateFontSize, settings.candidateRows);
 }
