@@ -62,6 +62,7 @@ $fixtures = Join-Path $PSScriptRoot '../../tests/fixtures/device'
         } elseif ($script:EnglishMode) { $script:EnglishMode = $false }
         return
       }
+      '^shell aa force-stop com\.huawei\.hmos\.settings$' { return }
       '^shell aa start -b com\.huawei\.hmos\.settings ' {
         $script:Setting = $true
         $script:MissionSample = $script:SettingsMission
@@ -181,6 +182,8 @@ $fixtures = Join-Path $PSScriptRoot '../../tests/fixtures/device'
   $script:LayoutFile = $script:KeyboardLayout
   Assert-Same 'Light' (Get-KanonDeviceState -IncludeColorMode).ColorMode 'opt-in color'
   Assert-Same 'local.yplic.kanon' (Get-Foreground fixture-device).Bundle 'color read returns to old app'
+  $starts = @($script:Commands -match '^shell aa (force-stop|start -b) com\.huawei\.hmos\.settings')
+  Assert-Same 'shell aa force-stop com.huawei.hmos.settings' $starts[0] 'settings restarts on its top page'
   Set-KanonColorMode -Mode Dark
   Assert-Same 1 @($script:Commands -match '^shell uinput -T -c 911 1110$').Count 'dark card tapped and verified'
   Assert-Throws { Set-KanonInputMode -Mode EN } '3 回のタップ'

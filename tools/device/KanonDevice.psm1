@@ -322,6 +322,9 @@ function Invoke-KanonUiTap {
 
 function Enter-SettingsApp([string]$Target) {
   Assert-KanonDeviceReady -Target $Target
+  # A running settings app resumes on whatever page it was left on, where the
+  # display entry may not exist. Stopping it first always opens the top page.
+  Invoke-DeviceHdc $Target @('shell', "aa force-stop $script:SettingsBundle") | Out-Null
   Invoke-DeviceHdc $Target @('shell', "aa start -b $script:SettingsBundle -a com.huawei.hmos.settings.MainAbility") | Out-Null
   Wait-Foreground $Target $script:SettingsBundle
 }
@@ -349,9 +352,10 @@ function Restore-Foreground([string]$Target, $Original) {
 function Invoke-ColorMode([string]$Target, [string]$Mode) {
   $device = Assert-KanonDeviceReady -Target $Target -PassThru
   $Target = $device.Target
+  # The home screen is not listed as a mission, so an empty foreground means
+  # the launcher; it is restored with the Home key instead of aa start.
   $original = Get-Foreground $Target
-  if (!$original) { throw '元の前面アプリを確認できないため、設定を開けません。' }
-  $originalIsSettings = $original.Bundle -ceq $script:SettingsBundle
+  $originalIsSettings = $original -and $original.Bundle -ceq $script:SettingsBundle
   $displayOpened = $false
   $settings = @{ Bundle = $script:SettingsBundle }
   # Opening the settings app hides the keyboard. Remember the focused field
@@ -402,8 +406,16 @@ function Invoke-ColorMode([string]$Target, [string]$Mode) {
         Start-Sleep -Milliseconds 400
       }
     } finally {
-      Restore-Foreground $Target $original
-      if ($focusedId) {
+      if (!$original) {
+        if (Get-Foreground $Target) {
+          Assert-KanonDeviceReady -Target $Target
+          Invoke-DeviceHdc $Target @('shell', 'uitest uiInput keyEvent Home') | Out-Null
+          Start-Sleep -Milliseconds 400
+        }
+      } else {
+        Restore-Foreground $Target $original
+      }
+      if ($original -and $focusedId) {
         $layout = Read-DeviceLayout $Target
         if (!(Read-KeyboardLayout $layout).KeyboardVisible) {
           $selection = Resolve-UiSelection @{ Id = $focusedId } Id $Target $original
@@ -591,7 +603,8 @@ function Start-KanonDeviceSession {
   if ($script:Sessions.ContainsKey($Target)) { throw "端末 $Target のセッションを先に終了してください。" }
   $original = Get-Foreground $Target
   $ime = Get-CurrentIme $Target
-  if (!$original -or !$ime) { throw '前面アプリまたは現在の IME を確認できませんでした。' }
+  # An empty foreground is the home screen, which needs nothing restored.
+  if (!$ime) { throw '現在の IME を確認できませんでした。' }
   $inputMode = $focusedId = $null
   if ($ime -eq $script:KanonBundle) {
     $layout = Read-DeviceLayout $Target
