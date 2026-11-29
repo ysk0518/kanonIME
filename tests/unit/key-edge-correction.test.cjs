@@ -1,7 +1,19 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { correctKeyEdge } = require('../../entry/src/main/ets/kanon/KeyEdgeCorrection.ets');
+const { correctKeyEdge, typingCorrectionActive } = require('../../entry/src/main/ets/kanon/KeyEdgeCorrection.ets');
 const { continuesRomaji, trailingRomaji } = require('../../entry/src/main/ets/kanon/RomajiContinuation.ets');
+
+test('P66: typing correction requires enabled Japanese QWERTY in a sentence field', () => {
+  for (const pattern of [-1, 0, 1]) { // NONE, TEXT, MULTILINE
+    assert.equal(typingCorrectionActive('JP', 'jp_qwerty', pattern, true), true, String(pattern));
+  }
+  assert.equal(typingCorrectionActive('JP', 'jp_flick', 0, true), false);
+  assert.equal(typingCorrectionActive('EN', 'jp_qwerty', 0, true), false);
+  assert.equal(typingCorrectionActive('JP', 'jp_qwerty', 0, false), false);
+  for (const pattern of [2, 3, 5, 6, 7, 8, 9, 11]) { // Includes email, URL and passwords.
+    assert.equal(typingCorrectionActive('JP', 'jp_qwerty', pattern, true), false, String(pattern));
+  }
+});
 
 const left = { x: 0.05, y: 0.5 };
 function correct(letter, position = left, preedit = 'かｋ', mode = 'JP', layout = 'jp_qwerty',

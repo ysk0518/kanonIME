@@ -26,7 +26,7 @@ import { layoutLanguage, languageLayouts } from '../common/KeyboardConfigValues'
 import { EnglishPrediction } from './EnglishPrediction';
 import { ImeRuntimeBindings } from './ImeRuntimeBindings';
 import { ToggleRun, toggleCycle } from './ToggleInput';
-import { correctKeyEdge, isKeyEdge, KeyPressPosition } from './KeyEdgeCorrection';
+import { correctKeyEdge, isKeyEdge, KeyPressPosition, typingCorrectionActive } from './KeyEdgeCorrection';
 
 export interface ImeSessionPorts {
   editor: EditorPort;
@@ -412,6 +412,9 @@ export class ImeSession {
       if (edge !== undefined && edge.epoch === requestEpoch && request.kind === 'text') {
         this.correctRomanEdge(request, edge.position);
       }
+      // Before every request, as the layout or field can change between keys.
+      this.engine.setTypingCorrection(typingCorrectionActive(this.mode, this.ports.bindings.currentLayout(),
+        this.ports.bindings.inputPattern(), this.ports.bindings.keyEdgeCorrectionEnabled()));
       if (request.kind !== 'toggleTap' && request.kind !== 'toggleRight' && request.kind !== 'toggleBack' &&
         request.kind !== 'deleteLearnedCandidate' && request.kind !== 'suggest') {
         this.toggleRun = undefined;

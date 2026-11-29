@@ -1,4 +1,25 @@
 const mutations = {
+  typingCorrectionIgnoresLayout: {
+    file: 'kanon/KeyEdgeCorrection.ets',
+    before: "return enabled && mode === 'JP' && layout === 'jp_qwerty' && autoCapitalField(inputPattern);",
+    after: "return enabled && mode === 'JP' && autoCapitalField(inputPattern);"
+  },
+  typingCorrectionResendsUnchanged: {
+    file: 'kanon/MozcEngine.ets',
+    before: '    if (this.typingCorrection === enabled) { return; }\n',
+    after: ''
+  },
+  typingCorrectionCachesRejectedValue: {
+    file: 'kanon/MozcEngine.ets',
+    before: '      this.typingCorrection = undefined;\n',
+    after: ''
+  },
+  typingCorrectionSkipsSessionUpdate: {
+    file: 'kanon/ImeSession.ets',
+    before: '      this.engine.setTypingCorrection(typingCorrectionActive(this.mode, this.ports.bindings.currentLayout(),\n' +
+      '        this.ports.bindings.inputPattern(), this.ports.bindings.keyEdgeCorrectionEnabled()));\n',
+    after: ''
+  },
   skipKeyEdgeCorrection: {
     file: 'kanon/ImeSession.ets',
     before: '        this.correctRomanEdge(request, edge.position);\n',

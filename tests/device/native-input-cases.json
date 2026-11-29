@@ -310,6 +310,11 @@
       {"id": "qwerty_a", "tapXFraction": 0.5, "expect": "か"},
       {"id": "qwerty_k", "tapXFraction": 0.5, "expect": "かｋ"},
       {"id": "qwerty_s", "tapXFraction": 0.5, "expect": "かｋｓ"}
+    ] },
+    { "id": "D43", "startMode": "JP", "startLayout": "QWERTY", "steps": [
+      {"id": "qwerty_a"}, {"id": "qwerty_r"}, {"id": "qwerty_i"}, {"id": "qwerty_g"},
+      {"id": "qwerty_a"}, {"id": "qwerty_t"}, {"id": "qwerty_p"}, {"id": "qwerty_u"},
+      {"candidate": "ありがとう", "expect": "ありがとう"}
     ] }
   ]
 }

@@ -152,7 +152,11 @@ for (const [mutation, testId, caseName] of [['suggestion', 'R02'], ['modifier', 
   ['skipKeyEdgeCorrection', 'P65', 'an edge press uses the preedit'],
   ['correctValidRomaji', 'P65', 'a valid or centered press keeps its original letter'],
   ['farthestNeighborWins', 'P65', 'the closest valid neighbor wins'],
-  ['ignoreKeyCorrectionSetting', 'P65', 'a setting change applies to a queued edge press']]) {
+  ['ignoreKeyCorrectionSetting', 'P65', 'a setting change applies to a queued edge press'],
+  ['typingCorrectionIgnoresLayout', 'P66', 'typing correction requires enabled Japanese QWERTY'],
+  ['typingCorrectionResendsUnchanged', 'P66', 'Mozc sends the initial typing correction setting'],
+  ['typingCorrectionCachesRejectedValue', 'P66', 'Mozc retries the same typing correction setting'],
+  ['typingCorrectionSkipsSessionUpdate', 'P66', 'the session sets typing correction before QWERTY and flick input']]) {
   const label = caseName === undefined ? `${testId}:` : `${testId}: ${caseName}`;
   const result = run({ ...env, KANON_TEST_MUTATION: mutation }, ['--test-name-pattern', label], testId);
   const matchingFailure = new RegExp(`not ok \\d+ - ${label}`).test(result.output);
