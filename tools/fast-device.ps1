@@ -57,7 +57,9 @@ if ($Build) {
   $previousErrorAction = $ErrorActionPreference
   try {
     $ErrorActionPreference = 'Continue'
-    & $devEcoNode $devEcoHvigor assembleHap --mode module -p product=default -p module=entry@default -p "buildMode=$BuildMode" *> $buildLog
+    # --no-daemon: a hvigor daemon left behind can keep the output handle open,
+    # so this call never returned after BUILD SUCCESSFUL.
+    & $devEcoNode $devEcoHvigor assembleHap --mode module -p product=default -p module=entry@default -p "buildMode=$BuildMode" --no-daemon *> $buildLog
     $buildExitCode = $LASTEXITCODE
   } finally {
     $ErrorActionPreference = $previousErrorAction
