@@ -12,20 +12,14 @@ import { LayoutItem } from './LayoutItem';
 import { ModeCycleItem } from './ModeCycleItem';
 import { ReturnItem } from './ReturnItem';
 import { spaceKeyLabel } from '../model/KeyboardKeyLabels';
-import { gamingControlPressed, gamingKeyColor, gamingKeyOutline, gamingKeyCenter, gamingKeyTint } from '../common/GamingKeyFeedback';
+import { gamingControlPressed, gamingKeyColor, gamingKeyOutline, gamingKeyCenter, gamingKeyTint, gamingWaveTargets } from '../common/GamingKeyFeedback';
 import { GamingPoint } from '../common/GamingEffectModel';
+import { GamingWaveLook, NO_GAMING_WAVE } from '../common/GamingWaveTargets';
 
 @Component
 export struct NumberFlickMenu {
-  @StorageProp('kanonBackgroundHasPhoto') hasBackgroundPhoto: boolean = false;
-  @StorageLink('kanonBackgroundKeyOpacity') backgroundKeyOpacity: number = 100;
-  @StorageLink('kanonBackgroundThemeVersion') backgroundThemeVersion: number = 0;
   @StorageLink('inputStyle') inputStyle: KeyStyle = StyleConfiguration.getSavedInputStyle();
   @StorageLink('inputPattern') inputPattern: InputType = InputType.Normal;
-  @StorageProp('kanonGamingPhase') gamingPhase: number = -1;
-  @StorageProp('kanonGamingWaveTime') gamingTime: number = 0;
-  @State private controlCenters: (GamingPoint | undefined)[] =
-    [undefined, undefined, undefined, undefined, undefined, undefined, undefined];
   @State private pressedControl: number = -1;
 
   private kind(): string {
@@ -34,31 +28,22 @@ export struct NumberFlickMenu {
 
   @Builder
   control(label: string, action: number) {
-    Text(label)
-      .fontSize(16).maxFontScale(Math.max(1, Math.min(1.5, this.inputStyle.basicButtonHeight / 24)))
-      .maxLines(1).textOverflow({ overflow: TextOverflow.Ellipsis })
-      .fontColor(gamingKeyColor(this.gamingPhase, this.gamingTime, this.controlCenters[action], photoKeyColor($r('app.color.key_text'), this.hasBackgroundPhoto))).textAlign(TextAlign.Center)
-      .width('100%').height('100%').borderRadius(6)
-      .outline(gamingKeyOutline(this.gamingPhase, this.gamingTime, this.controlCenters[action], 6, this.pressedControl === action))
-      .linearGradient(gamingKeyTint(this.gamingTime, this.controlCenters[action]))
-      .onAreaChange((_old: Area, area: Area) => { this.controlCenters[action] = gamingKeyCenter(area); })
-      .onTouch((event: TouchEvent) => {
+    NumberFlickControl({ label: label, action: action, pressed: this.pressedControl === action,
+      fontScale: Math.max(1, Math.min(1.5, this.inputStyle.basicButtonHeight / 24)),
+      controlEnabled: this.kind() === 'general' || action !== 5,
+      onControlTouch: (event: TouchEvent, phase: number) => {
         if (this.kind() !== 'general' && action === 5) { return; }
-        if (gamingControlPressed(event, this.gamingPhase, this.pressedControl === action)) {
-          this.pressedControl = action;
-        } else if (this.pressedControl === action) { this.pressedControl = -1; }
-      })
-      .backgroundColor(backgroundKeyColor($r('app.color.key_item_gray'),
-        this.backgroundKeyOpacity, this.backgroundThemeVersion, this.hasBackgroundPhoto))
-      .enabled(this.kind() === 'general' || action !== 5)
-      .opacity(this.kind() !== 'general' && action === 5 ? 0.4 : 1)
-      .accessibilityText(action === 1 ? '直前の確定を取り消す' : label)
-      .onClick(() => {
-        if (action === 1) { kanonIme.keyUndo(); }
-        else if (action === 2) { kanonIme.keyMove(inputMethodEngine.CURSOR_LEFT); }
-        else if (action === 5) { kanonIme.keyText(' '); }
-        else if (action === 6) { kanonIme.keyMove(inputMethodEngine.CURSOR_RIGHT); }
-      }).id(`number_flick_control_${action}`)
+        if (gamingControlPressed(event, phase, this.pressedControl === action)) { this.pressedControl = action; }
+        else if (this.pressedControl === action) { this.pressedControl = -1; }
+      },
+      onActivate: () => this.activateControl(action) })
+  }
+
+  private activateControl(action: number): void {
+    if (action === 1) { kanonIme.keyUndo(); }
+    else if (action === 2) { kanonIme.keyMove(inputMethodEngine.CURSOR_LEFT); }
+    else if (action === 5) { kanonIme.keyText(' '); }
+    else if (action === 6) { kanonIme.keyMove(inputMethodEngine.CURSOR_RIGHT); }
   }
 
   build() {
@@ -90,5 +75,48 @@ export struct NumberFlickMenu {
     }
     .padding({ left: FLICK_SIDE_PADDING, right: FLICK_SIDE_PADDING, top: 6, bottom: 6 })
     .width('100%').height('100%').constraintSize({ maxWidth: 720 })
+  }
+}
+
+@Component
+struct NumberFlickControl {
+  @StorageProp('kanonBackgroundHasPhoto') hasBackgroundPhoto: boolean = false;
+  @StorageLink('kanonBackgroundKeyOpacity') backgroundKeyOpacity: number = 100;
+  @StorageLink('kanonBackgroundThemeVersion') backgroundThemeVersion: number = 0;
+  @StorageProp('kanonGamingPhase') gamingPhase: number = -1;
+  @Prop label: string = '';
+  @Prop action: number = 0;
+  @Prop pressed: boolean = false;
+  @Prop fontScale: number = 1;
+  @Prop controlEnabled: boolean = true;
+  onControlTouch: (event: TouchEvent, phase: number) => void = (_event: TouchEvent, _phase: number): void => {};
+  onActivate: () => void = () => {};
+  @State private gamingCenter: GamingPoint | undefined = undefined;
+  @State private gamingWave: GamingWaveLook = NO_GAMING_WAVE;
+  private onGamingWave: (look: GamingWaveLook) => void = (look: GamingWaveLook): void => {
+    this.gamingWave = look;
+  };
+
+  aboutToDisappear(): void { gamingWaveTargets.unregister(this.onGamingWave); }
+
+  build() {
+    Text(this.label)
+      .fontSize(16).maxFontScale(this.fontScale)
+      .maxLines(1).textOverflow({ overflow: TextOverflow.Ellipsis })
+      .fontColor(gamingKeyColor(this.gamingPhase, this.gamingWave, this.gamingCenter, photoKeyColor($r('app.color.key_text'), this.hasBackgroundPhoto))).textAlign(TextAlign.Center)
+      .width('100%').height('100%').borderRadius(6)
+      .outline(gamingKeyOutline(this.gamingPhase, this.gamingWave, this.gamingCenter, 6, this.pressed))
+      .linearGradient(gamingKeyTint(this.gamingWave))
+      .onAreaChange((_old: Area, area: Area) => {
+        this.gamingCenter = gamingKeyCenter(area);
+        gamingWaveTargets.register(this.gamingCenter, this.onGamingWave);
+      })
+      .onTouch((event: TouchEvent) => this.onControlTouch(event, this.gamingPhase))
+      .backgroundColor(backgroundKeyColor($r('app.color.key_item_gray'),
+        this.backgroundKeyOpacity, this.backgroundThemeVersion, this.hasBackgroundPhoto))
+      .enabled(this.controlEnabled)
+      .opacity(this.controlEnabled ? 1 : 0.4)
+      .accessibilityText(this.action === 1 ? '直前の確定を取り消す' : this.label)
+      .onClick(() => this.onActivate()).id(`number_flick_control_${this.action}`)
   }
 }

@@ -1,6 +1,7 @@
 import { photoKeyColor } from '../common/KeyboardKeyPalette';
-import { gamingControlPressed, gamingKeyColor, gamingKeyOutline, gamingKeyCenter, gamingKeyTint } from '../common/GamingKeyFeedback';
+import { gamingControlPressed, gamingKeyColor, gamingKeyOutline, gamingKeyCenter, gamingKeyTint, gamingWaveTargets } from '../common/GamingKeyFeedback';
 import { GamingPoint } from '../common/GamingEffectModel';
+import { GamingWaveLook, NO_GAMING_WAVE } from '../common/GamingWaveTargets';
 import { backgroundKeyColor } from '../common/KeyboardBackground';
 // Modified for kanonIME by ysk0518 and contributors, 2026.
 /*
@@ -28,8 +29,11 @@ export struct KeyItemGray {
   @StorageProp('kanonBackgroundHasPhoto') hasBackgroundPhoto: boolean = false;
   photoThemeEnabled: boolean = true;
   @StorageProp('kanonGamingPhase') gamingPhase: number = -1;
-  @StorageProp('kanonGamingWaveTime') gamingTime: number = 0;
+  @State private gamingWave: GamingWaveLook = NO_GAMING_WAVE;
   @State private gamingCenter: GamingPoint | undefined = undefined;
+  private onGamingWave: (look: GamingWaveLook) => void = (look: GamingWaveLook): void => {
+    this.gamingWave = look;
+  };
   @State private gamingPressed: boolean = false;
   @StorageLink('kanonBackgroundKeyOpacity') backgroundKeyOpacity: number = 100;
   @StorageLink('kanonBackgroundThemeVersion') backgroundThemeVersion: number = 0;
@@ -49,19 +53,24 @@ export struct KeyItemGray {
       this.backgroundKeyOpacity, this.backgroundThemeVersion, this.photoThemeEnabled && this.hasBackgroundPhoto))
   }
 
+  aboutToDisappear(): void { gamingWaveTargets.unregister(this.onGamingWave); }
+
   build() {
     Stack() {
       Text(this.keyValue)
         .minFontSize(8).maxFontSize(this.inputStyle.switchNumberFontSize).maxFontScale(1)
         .heightAdaptivePolicy(TextHeightAdaptivePolicy.MIN_FONT_SIZE_FIRST)
-        .maxLines(1).textOverflow({ overflow: TextOverflow.Ellipsis }).fontColor(gamingKeyColor(this.gamingPhase, this.gamingTime, this.gamingCenter, photoKeyColor($r('app.color.key_text'), this.photoThemeEnabled && this.hasBackgroundPhoto)))
+        .maxLines(1).textOverflow({ overflow: TextOverflow.Ellipsis }).fontColor(gamingKeyColor(this.gamingPhase, this.gamingWave, this.gamingCenter, photoKeyColor($r('app.color.key_text'), this.photoThemeEnabled && this.hasBackgroundPhoto)))
     }
     .backgroundColor(backgroundKeyColor($r('app.color.key_item_gray'),
       this.backgroundKeyOpacity, this.backgroundThemeVersion, this.photoThemeEnabled && this.hasBackgroundPhoto))
     .borderRadius(4)
-    .outline(gamingKeyOutline(this.gamingPhase, this.gamingTime, this.gamingCenter, 4, this.gamingPressed))
-    .linearGradient(gamingKeyTint(this.gamingTime, this.gamingCenter))
-    .onAreaChange((_old: Area, area: Area) => { this.gamingCenter = gamingKeyCenter(area); })
+    .outline(gamingKeyOutline(this.gamingPhase, this.gamingWave, this.gamingCenter, 4, this.gamingPressed))
+    .linearGradient(gamingKeyTint(this.gamingWave))
+    .onAreaChange((_old: Area, area: Area) => {
+      this.gamingCenter = gamingKeyCenter(area);
+      gamingWaveTargets.register(this.gamingCenter, this.onGamingWave);
+    })
     .onTouch((event: TouchEvent) => {
       this.gamingPressed = gamingControlPressed(event, this.gamingPhase, this.gamingPressed);
     })

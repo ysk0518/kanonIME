@@ -1,6 +1,7 @@
 import { photoKeyColor } from '../common/KeyboardKeyPalette';
-import { gamingKeyColor, gamingKeyOutline, gamingKeyCenter, gamingKeyTint, gamingPresses } from '../common/GamingKeyFeedback';
+import { gamingKeyColor, gamingKeyOutline, gamingKeyCenter, gamingKeyTint, gamingPresses, gamingWaveTargets } from '../common/GamingKeyFeedback';
 import { GamingPoint } from '../common/GamingEffectModel';
+import { GamingWaveLook, NO_GAMING_WAVE } from '../common/GamingWaveTargets';
 import { backgroundKeyColor } from '../common/KeyboardBackground';
 import { kanonIme } from '../kanon/KanonIme';
 import { DEFAULT_FLICK_DISTANCE } from '../common/KeyboardConfig';
@@ -16,8 +17,11 @@ import { keyboardHaptics } from '../common/KeyboardHaptics';
 export struct FlickKey {
   @StorageProp('kanonBackgroundHasPhoto') hasBackgroundPhoto: boolean = false;
   @StorageProp('kanonGamingPhase') gamingPhase: number = -1;
-  @StorageProp('kanonGamingWaveTime') gamingTime: number = 0;
+  @State private gamingWave: GamingWaveLook = NO_GAMING_WAVE;
   @State private gamingCenter: GamingPoint | undefined = undefined;
+  private onGamingWave: (look: GamingWaveLook) => void = (look: GamingWaveLook): void => {
+    this.gamingWave = look;
+  };
   @StorageLink('kanonBackgroundKeyOpacity') backgroundKeyOpacity: number = 100;
   @StorageLink('kanonBackgroundThemeVersion') backgroundThemeVersion: number = 0;
   @StorageLink('inputStyle') inputStyle: KeyStyle = StyleConfiguration.getSavedInputStyle();
@@ -54,7 +58,10 @@ export struct FlickKey {
     hideKeyPreview(this.values[0]);
   }
 
-  aboutToDisappear(): void { this.hidePreview(); }
+  aboutToDisappear(): void {
+    gamingWaveTargets.unregister(this.onGamingWave);
+    this.hidePreview();
+  }
 
   private updateDirection(touch: TouchObject): void {
     const dx: number = touch.windowX - this.startX;
@@ -132,7 +139,7 @@ export struct FlickKey {
           .minFontSize(6).maxFontSize(9)
           .heightAdaptivePolicy(TextHeightAdaptivePolicy.MIN_FONT_SIZE_FIRST)
           .width('90%').height('25%').textAlign(TextAlign.End)
-          .fontColor(gamingKeyColor(this.gamingPhase, this.gamingTime, this.gamingCenter, photoKeyColor($r('app.color.key_text'), this.hasBackgroundPhoto), this.active))
+          .fontColor(gamingKeyColor(this.gamingPhase, this.gamingWave, this.gamingCenter, photoKeyColor($r('app.color.key_text'), this.hasBackgroundPhoto), this.active))
       }
       Text(this.label())
         .fontSize(this.labelFontSize())
@@ -142,7 +149,7 @@ export struct FlickKey {
         .width('90%').height(this.symbolHint.length > 0 ? '62%' : this.digitHint.length > 0 ? '65%' : '70%')
         .textAlign(TextAlign.Center)
         .fontWeight(this.active ? FontWeight.Medium : FontWeight.Normal)
-        .fontColor(gamingKeyColor(this.gamingPhase, this.gamingTime, this.gamingCenter,
+        .fontColor(gamingKeyColor(this.gamingPhase, this.gamingWave, this.gamingCenter,
           photoKeyColor(this.active ? $r('app.color.candidate_accent') : $r('app.color.key_text'),
             this.hasBackgroundPhoto), this.active))
       if (this.symbolHint.length > 0) {
@@ -151,7 +158,7 @@ export struct FlickKey {
           .minFontSize(6).maxFontSize(10)
           .heightAdaptivePolicy(TextHeightAdaptivePolicy.MIN_FONT_SIZE_FIRST)
           .width('90%').height('28%').textAlign(TextAlign.Center)
-          .fontColor(gamingKeyColor(this.gamingPhase, this.gamingTime, this.gamingCenter, photoKeyColor($r('app.color.key_text'), this.hasBackgroundPhoto), this.active))
+          .fontColor(gamingKeyColor(this.gamingPhase, this.gamingWave, this.gamingCenter, photoKeyColor($r('app.color.key_text'), this.hasBackgroundPhoto), this.active))
       }
     }
     .justifyContent(this.digitHint.length > 0 ? FlexAlign.Start : FlexAlign.Center)
@@ -161,12 +168,13 @@ export struct FlickKey {
       ? $r('app.color.key_item_normal_pressed') : $r('app.color.key_item_normal'),
       this.backgroundKeyOpacity, this.backgroundThemeVersion, this.hasBackgroundPhoto))
     .borderRadius(6)
-    .outline(gamingKeyOutline(this.gamingPhase, this.gamingTime, this.gamingCenter, 6, this.active))
-    .linearGradient(gamingKeyTint(this.gamingTime, this.gamingCenter))
+    .outline(gamingKeyOutline(this.gamingPhase, this.gamingWave, this.gamingCenter, 6, this.active))
+    .linearGradient(gamingKeyTint(this.gamingWave))
     .shadow({ radius: 1, color: photoKeyColor($r('app.color.shadow'), this.hasBackgroundPhoto), offsetY: 2 })
     .onTouch((event: TouchEvent) => this.touch(event))
     .onAreaChange((_oldArea: Area, area: Area) => {
       this.gamingCenter = gamingKeyCenter(area);
+      gamingWaveTargets.register(this.gamingCenter, this.onGamingWave);
       this.keyWidth = Number(area.width);
     })
     .id(this.keyId.length > 0 ? this.keyId : `flick_${this.values[0]}`)

@@ -1,6 +1,7 @@
 import { photoKeyColor } from '../common/KeyboardKeyPalette';
-import { gamingControlPressed, gamingKeyColor, gamingKeyOutline, gamingKeyCenter, gamingKeyTint } from '../common/GamingKeyFeedback';
+import { gamingControlPressed, gamingKeyColor, gamingKeyOutline, gamingKeyCenter, gamingKeyTint, gamingWaveTargets } from '../common/GamingKeyFeedback';
 import { GamingPoint } from '../common/GamingEffectModel';
+import { GamingWaveLook, NO_GAMING_WAVE } from '../common/GamingWaveTargets';
 import { backgroundKeyColor } from '../common/KeyboardBackground';
 import { kanonIme } from '../kanon/KanonIme';
 import { MenuType } from '../model/KeyboardKeyData';
@@ -12,8 +13,11 @@ import { keyboardHaptics } from '../common/KeyboardHaptics';
 export struct LayoutItem {
   @StorageProp('kanonBackgroundHasPhoto') hasBackgroundPhoto: boolean = false;
   @StorageProp('kanonGamingPhase') gamingPhase: number = -1;
-  @StorageProp('kanonGamingWaveTime') gamingTime: number = 0;
+  @State private gamingWave: GamingWaveLook = NO_GAMING_WAVE;
   @State private gamingCenter: GamingPoint | undefined = undefined;
+  private onGamingWave: (look: GamingWaveLook) => void = (look: GamingWaveLook): void => {
+    this.gamingWave = look;
+  };
   @State private gamingPressed: boolean = false;
   @StorageLink('kanonBackgroundKeyOpacity') backgroundKeyOpacity: number = 100;
   @StorageLink('kanonBackgroundThemeVersion') backgroundThemeVersion: number = 0;
@@ -26,22 +30,24 @@ export struct LayoutItem {
   @StorageLink('kanonLayout') layout: string = 'jp_flick';
   @StorageLink('kanonFlickEnabled') flickEnabled: boolean = true;
 
+  aboutToDisappear(): void { gamingWaveTargets.unregister(this.onGamingWave); }
+
   build() {
     Column({ space: 1 }) {
       if (this.globe) {
-        Image($r('app.media.ic_globe')).fillColor(gamingKeyColor(this.gamingPhase, this.gamingTime, this.gamingCenter, photoKeyColor($r('app.color.key_text'), this.hasBackgroundPhoto))).width(22).height(22)
+        Image($r('app.media.ic_globe')).fillColor(gamingKeyColor(this.gamingPhase, this.gamingWave, this.gamingCenter, photoKeyColor($r('app.color.key_text'), this.hasBackgroundPhoto))).width(22).height(22)
       } else if (!this.flickEnabled) {
         Text(this.menuType === MenuType.SPECIAL ? 'ABC' : '#+=')
-          .fontSize(14).maxFontScale(1).maxLines(1).fontColor(gamingKeyColor(this.gamingPhase, this.gamingTime, this.gamingCenter, photoKeyColor($r('app.color.key_text'), this.hasBackgroundPhoto)))
+          .fontSize(14).maxFontScale(1).maxLines(1).fontColor(gamingKeyColor(this.gamingPhase, this.gamingWave, this.gamingCenter, photoKeyColor($r('app.color.key_text'), this.hasBackgroundPhoto)))
       } else {
         Image(this.layout.endsWith('flick') ? $r('app.media.ic_layout_qwerty') : $r('app.media.ic_layout_12key'))
-        .fillColor(gamingKeyColor(this.gamingPhase, this.gamingTime, this.gamingCenter, photoKeyColor($r('app.color.key_text'), this.hasBackgroundPhoto)))
+        .fillColor(gamingKeyColor(this.gamingPhase, this.gamingWave, this.gamingCenter, photoKeyColor($r('app.color.key_text'), this.hasBackgroundPhoto)))
         .width(22)
         .height(22)
         Text(this.layout.endsWith('flick') ? 'QWERTY' : '12')
           .fontSize(this.layout.endsWith('flick') ? 9 : 10)
           .maxFontScale(1)
-          .fontColor(gamingKeyColor(this.gamingPhase, this.gamingTime, this.gamingCenter, photoKeyColor($r('app.color.key_text'), this.hasBackgroundPhoto)))
+          .fontColor(gamingKeyColor(this.gamingPhase, this.gamingWave, this.gamingCenter, photoKeyColor($r('app.color.key_text'), this.hasBackgroundPhoto)))
           .maxLines(1)
       }
     }
@@ -52,9 +58,12 @@ export struct LayoutItem {
     .backgroundColor(backgroundKeyColor($r('app.color.key_item_gray'),
       this.backgroundKeyOpacity, this.backgroundThemeVersion, this.hasBackgroundPhoto))
     .borderRadius(this.keyRadius)
-    .outline(gamingKeyOutline(this.gamingPhase, this.gamingTime, this.gamingCenter, this.keyRadius, this.gamingPressed))
-    .linearGradient(gamingKeyTint(this.gamingTime, this.gamingCenter))
-    .onAreaChange((_old: Area, area: Area) => { this.gamingCenter = gamingKeyCenter(area); })
+    .outline(gamingKeyOutline(this.gamingPhase, this.gamingWave, this.gamingCenter, this.keyRadius, this.gamingPressed))
+    .linearGradient(gamingKeyTint(this.gamingWave))
+    .onAreaChange((_old: Area, area: Area) => {
+      this.gamingCenter = gamingKeyCenter(area);
+      gamingWaveTargets.register(this.gamingCenter, this.onGamingWave);
+    })
     .enabled(this.flickEnabled || !this.globe)
     .opacity(this.flickEnabled || !this.globe ? 1 : 0.4)
     .accessibilityText(!this.flickEnabled && !this.globe ? (this.menuType === MenuType.SPECIAL ?

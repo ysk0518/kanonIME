@@ -195,6 +195,31 @@ const mutations = {
     before: 'if (intensity > sample.intensity)',
     after: 'if (intensity > 0)'
   },
+  gamingWaveNotifiesUnchangedTargets: {
+    file: 'common/GamingWaveTargets.ets',
+    before: '    const previous: GamingWaveLook = target.look;\n    if (look.alpha === previous.alpha && look.tintAlpha === previous.tintAlpha &&\n      look.lightRgb === previous.lightRgb && look.darkRgb === previous.darkRgb &&\n      look.effectRgb === previous.effectRgb) { return; }\n',
+    after: ''
+  },
+  gamingWaveSkipsEndReset: {
+    file: 'common/GamingWaveTargets.ets',
+    before: '    this.frame = frame;\n',
+    after: '    if (frame === undefined) { return; }\n    this.frame = frame;\n'
+  },
+  gamingWaveKeepsUnregisteredTarget: {
+    file: 'common/GamingWaveTargets.ets',
+    before: 'unregister(listener: GamingWaveListener): void { this.targets.delete(listener); }',
+    after: 'unregister(listener: GamingWaveListener): void {}'
+  },
+  gamingKeyReadsSharedWaveTime: {
+    file: 'components/KeyItem.ets',
+    before: '  @State private gamingWave: GamingWaveLook = NO_GAMING_WAVE;',
+    after: "  @StorageProp('kanonGamingWaveTime') gamingTime: number = 0;\n  @State private gamingWave: GamingWaveLook = NO_GAMING_WAVE;"
+  },
+  gamingFlickControlSkipsUnregister: {
+    file: 'components/FlickMenu.ets',
+    before: '  aboutToDisappear(): void { gamingWaveTargets.unregister(this.onGamingWave); }\n',
+    after: ''
+  },
   gamingSpeedIgnoresLevel: {
     file: 'common/GamingEffectModel.ets',
     before: 'FLOW_PERIODS_MS[level - MIN_GAMING_SPEED]',

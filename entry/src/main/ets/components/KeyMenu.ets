@@ -29,8 +29,9 @@ import { ReturnItem } from './ReturnItem';
 import { LayoutItem } from './LayoutItem';
 import { ModeCycleItem } from './ModeCycleItem';
 import { keyboardHaptics } from '../common/KeyboardHaptics';
-import { gamingControlPressed, gamingKeyColor, gamingKeyOutline, gamingKeyCenter, gamingKeyTint } from '../common/GamingKeyFeedback';
+import { gamingControlPressed, gamingKeyColor, gamingKeyOutline, gamingKeyCenter, gamingKeyTint, gamingWaveTargets } from '../common/GamingKeyFeedback';
 import { GamingPoint } from '../common/GamingEffectModel';
+import { GamingWaveLook, NO_GAMING_WAVE } from '../common/GamingWaveTargets';
 
 // key键盘
 @Component
@@ -46,13 +47,18 @@ export struct KeyMenu {
   @Consume menuType: number;
   @Provide keyState: number = KeyState.LOWER_CASE;
   @StorageProp('kanonGamingPhase') gamingPhase: number = -1;
-  @StorageProp('kanonGamingWaveTime') gamingTime: number = 0;
+  @State private gamingWave: GamingWaveLook = NO_GAMING_WAVE;
   @State private shiftCenter: GamingPoint | undefined = undefined;
+  private onGamingWave: (look: GamingWaveLook) => void = (look: GamingWaveLook): void => {
+    this.gamingWave = look;
+  };
   @State private gamingPressed: boolean = false;
   // The session reports a sentence start in English (Samsung Keyboard's automatic capitals).
   @StorageLink('kanonSentenceStart') @Watch('applySentenceStart') sentenceStart: boolean = false;
   private autoShift: boolean = false;
   private keyList: keySourceListType[] = keySourceListData;
+
+  aboutToDisappear(): void { gamingWaveTargets.unregister(this.onGamingWave); }
 
   aboutToAppear(): void { this.applySentenceStart(); }
 
@@ -126,16 +132,19 @@ export struct KeyMenu {
       Flex({ justifyContent: FlexAlign.SpaceBetween, alignItems: ItemAlign.Center }) {
         Stack() {
           Image($rawfile(this.keyState === KeyState.ONCE_UPPER_CASE ? 'shift light.svg' : this.keyState === KeyState.UPPER_CASE ? 'shift light long.svg' : 'shift.svg'))
-            .fillColor(gamingKeyColor(this.gamingPhase, this.gamingTime, this.shiftCenter, photoKeyColor($r('app.color.key_text'), this.hasBackgroundPhoto)))
+            .fillColor(gamingKeyColor(this.gamingPhase, this.gamingWave, this.shiftCenter, photoKeyColor($r('app.color.key_text'), this.hasBackgroundPhoto)))
             .width(this.inputStyle.featurePicSize)
             .height(this.inputStyle.featurePicSize)
         }
         .backgroundColor(backgroundKeyColor($r('app.color.key_item_gray'),
           this.backgroundKeyOpacity, this.backgroundThemeVersion, this.hasBackgroundPhoto))
         .borderRadius(4)
-        .outline(gamingKeyOutline(this.gamingPhase, this.gamingTime, this.shiftCenter, 4, this.gamingPressed))
-        .linearGradient(gamingKeyTint(this.gamingTime, this.shiftCenter))
-        .onAreaChange((_old: Area, area: Area) => { this.shiftCenter = gamingKeyCenter(area); })
+        .outline(gamingKeyOutline(this.gamingPhase, this.gamingWave, this.shiftCenter, 4, this.gamingPressed))
+        .linearGradient(gamingKeyTint(this.gamingWave))
+        .onAreaChange((_old: Area, area: Area) => {
+          this.shiftCenter = gamingKeyCenter(area);
+          gamingWaveTargets.register(this.shiftCenter, this.onGamingWave);
+        })
         .onTouch((event: TouchEvent) => {
           this.gamingPressed = gamingControlPressed(event, this.gamingPhase, this.gamingPressed);
         })
