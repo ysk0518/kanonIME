@@ -38,6 +38,18 @@ if ($Build) {
     throw 'DevEco Studio build tools not found.'
   }
   New-Item -ItemType Directory -Path $localDir -Force | Out-Null
+  # An incremental build can keep packaging an old native library after
+  # entry/libs changes (a git checkout or a rebuilt bridge). Rebuild from
+  # scratch when any library is newer than the last signed HAP.
+  if (Test-Path -LiteralPath $hapPath) {
+    $hapTime = (Get-Item -LiteralPath $hapPath).LastWriteTimeUtc
+    $newerLibrary = @(Get-ChildItem -LiteralPath (Join-Path $projectRoot 'entry/libs') -Recurse -File -ErrorAction SilentlyContinue |
+      Where-Object { $_.LastWriteTimeUtc -gt $hapTime })
+    if ($newerLibrary.Count -gt 0) {
+      Remove-Item -LiteralPath (Join-Path $projectRoot 'entry/build') -Recurse -Force -ErrorAction SilentlyContinue
+      Write-Output "Native library changed ($($newerLibrary[0].Name)); rebuilding the HAP from scratch."
+    }
+  }
   $env:DEVECO_SDK_HOME = 'C:/Program Files/Huawei/DevEco Studio/sdk'
   $env:JAVA_HOME = 'C:/Program Files/Huawei/DevEco Studio/jbr'
   $buildLog = Join-Path $localDir 'fast-device-build.log'

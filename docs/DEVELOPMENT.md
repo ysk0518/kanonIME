@@ -71,4 +71,4 @@ PRとmainへのpushでは [PC tests](../.github/workflows/unit-tests.yml) が通
 
 アプリのビルドには同梱済みの `.so` を使います。`libkanon_bridge.so` は辞書を含み約58 MBあります。
 
-ブリッジの更新用ツールは `tools/build-native-bridge.ps1` です。別途構成済みのエンジンビルドを必要とし、既定パスは `D:/kanon-engine` です。Mozc・依存ライブラリ全体をこのリポジトリだけで一から再ビルドする手順はまだ揃っていません。
+ブリッジの更新用ツールは `tools/build-native-bridge.ps1` です。別途構成済みのエンジンビルドを必要とし、既定パスは `D:/kanon-engine` です。ビルドは Release（`-O2 -DNDEBUG`）の `build-ohos-release` を使い、なければ構成します。最適化なしでビルドすると、実機で Mozc の初期化が約 0.65 秒（Release では約 0.03 秒）かかり、変換も数倍遅くなります。Mozc のコード生成には Python 3.8 以上が必要で、スクリプトが PATH から探します。ライブラリを差し替えた後は `entry/build` を消してから HAP をビルドしてください（増分ビルドが古いライブラリを詰めることがあります。`fast-device.ps1 -Build` はライブラリが HAP より新しければ自動で消します）。Mozc・依存ライブラリ全体をこのリポジトリだけで一から再ビルドする手順はまだ揃っていません。

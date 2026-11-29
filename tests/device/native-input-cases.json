@@ -3,37 +3,37 @@
     { "id": "SETUP_EN_TO_JP", "startMode": "EN", "steps": [
       { "id": "modeCycleItem", "expect": "" }
     ] },
-    { "id": "D01", "repeat": 5, "repeatPrefix": "き", "steps": [
+    { "id": "D01", "startMode": "JP", "startLayout": "QWERTY", "repeat": 5, "repeatPrefix": "き", "steps": [
       { "id": "qwerty_k", "expect": "ｋ" },
       { "id": "qwerty_i", "expect": "き" },
       { "candidate": "き", "expect": "き" }
     ] },
-    { "id": "D02", "steps": [
+    { "id": "D02", "startMode": "JP", "startLayout": "QWERTY", "steps": [
       { "id": "qwerty_k", "expect": "ｋ" },
       { "id": "qwerty_i", "expect": "き" },
       { "id": "deleteItem", "expect": "" }
     ] },
-    { "id": "D04", "steps": [
+    { "id": "D04", "startMode": "JP", "startLayout": "QWERTY", "steps": [
       { "id": "layoutItem", "expect": "" },
       { "id": "flick_か", "flick": "left", "expect": "き" },
       { "id": "flick_、", "flick": "up", "expect": "き？" },
       { "id": "flick_か", "flick": "up", "expect": "き？く" }
     ] },
-    { "id": "D05", "steps": [
+    { "id": "D05", "startMode": "JP", "startLayout": "QWERTY", "steps": [
       { "id": "qwerty_k" }, { "id": "qwerty_a" },
       { "id": "qwerty_k" }, { "id": "qwerty_i", "expect": "かき" },
       { "id": "spaceItem", "dragVp": -24, "expect": "かき" },
       { "id": "qwerty_s" }, { "id": "qwerty_a", "expect": "かさき" },
       { "candidate": "傘", "expect": "傘き" }
     ] },
-    { "id": "D06", "steps": [
+    { "id": "D06", "startMode": "JP", "startLayout": "QWERTY", "steps": [
       { "id": "qwerty_k" }, { "id": "qwerty_y" }, { "id": "qwerty_o" },
       { "id": "qwerty_u" }, { "id": "qwerty_h" }, { "id": "qwerty_a", "expect": "きょうは" },
       { "id": "spaceItem" }, { "id": "spaceItem", "dragVp": -24 },
       { "candidate": "今日", "expect": "今日は" },
       { "id": "qwerty_g" }, { "id": "qwerty_a", "expect": "今日はが" }
     ] },
-    { "id": "D14", "steps": [
+    { "id": "D14", "startMode": "JP", "startLayout": "QWERTY", "steps": [
       { "id": "qwerty_k" }, { "id": "qwerty_a" },
       { "id": "qwerty_k" }, { "id": "qwerty_i", "expect": "かき" },
       { "id": "spaceItem", "dragVp": -24, "expect": "かき" },
@@ -42,27 +42,27 @@
       { "id": "deleteItem", "expect": "傘" }, { "id": "deleteItem", "expect": "" },
       { "id": "qwerty_k", "expect": "ｋ" }, { "id": "qwerty_i", "expect": "き" }
     ] },
-    { "id": "D13", "steps": [
+    { "id": "D13", "startMode": "JP", "startLayout": "QWERTY", "steps": [
       { "id": "qwerty_k", "expect": "ｋ" }, { "id": "qwerty_i", "expect": "き" },
       { "id": "deleteItem", "expect": "" },
       { "id": "qwerty_k", "expect": "ｋ" }, { "id": "qwerty_a", "expect": "か" }
     ] },
-    { "id": "D15", "steps": [
+    { "id": "D15", "startMode": "JP", "startLayout": "QWERTY", "steps": [
       { "id": "qwerty_k" }, { "id": "qwerty_a" },
       { "id": "qwerty_k" }, { "id": "qwerty_i", "expect": "かき" },
       { "id": "fixtureField", "tapXFraction": 0.06, "expect": "かき" },
       { "id": "qwerty_s", "expect": "ｓかき" }, { "id": "qwerty_a", "expect": "さかき" }
     ] },
-    { "id": "D16", "steps": [
+    { "id": "D16", "startMode": "JP", "startLayout": "QWERTY", "steps": [
       { "id": "qwerty_k" }, { "id": "qwerty_a" },
       { "id": "qwerty_k" }, { "id": "qwerty_i", "expect": "かき" },
       { "id": "fixtureField", "tapXFraction": 0.06, "expect": "かき" },
       { "burst": ["qwerty_s", "qwerty_a"], "expect": "さかき" }
     ] },
-    { "id": "D17", "steps": [
+    { "id": "D17", "startMode": "JP", "startLayout": "QWERTY", "steps": [
       { "burst": ["qwerty_k", "qwerty_i", "qwerty_k", "qwerty_i"], "expect": "きき" }
     ] },
-    { "id": "D18", "steps": [
+    { "id": "D18", "startMode": "JP", "startLayout": "QWERTY", "steps": [
       { "id": "qwerty_k" }, { "id": "qwerty_a" },
       { "id": "qwerty_k" }, { "id": "qwerty_i", "expect": "かき" },
       { "id": "returnItem", "expect": "かき" },
@@ -73,38 +73,38 @@
       { "id": "qwerty_k" }, { "id": "qwerty_a", "expect": "かがきか" },
       { "id": "returnItem", "expect": "かがきか" }
     ] },
-    { "id": "D19", "startMode": "JP", "steps": [
+    { "id": "D19", "startMode": "JP", "startLayout": "QWERTY", "steps": [
       { "id": "modeCycleItem", "expect": "" },
       { "id": "qwerty_h", "expect": "H" }, { "id": "qwerty_e", "expect": "He" },
       { "id": "qwerty_l", "expect": "Hel" },
       { "id": "spaceItem", "expect": "Hel" }, { "id": "returnItem", "expect": "Hello" },
       { "id": "deleteItem", "expect": "Hel" }, { "id": "deleteItem", "expect": "He" }
     ] },
-    { "id": "D20", "startMode": "EN", "steps": [
+    { "id": "D20", "startMode": "EN", "startLayout": "QWERTY", "steps": [
       { "id": "qwerty_h", "expect": "H" }, { "id": "qwerty_e", "expect": "He" },
       { "id": "qwerty_l", "expect": "Hel" }, { "candidate": "Hello", "expect": "Hello" },
       { "id": "deleteItem", "expect": "Hel" }
     ] },
-    { "id": "D22", "steps": [
+    { "id": "D22", "startMode": "JP", "startLayout": "QWERTY", "steps": [
       { "id": "qwerty_k" }, { "id": "qwerty_i", "expect": "き" },
       { "id": "layoutItem", "expect": "き" }, { "id": "layoutItem", "expect": "き" },
       { "id": "qwerty_k" }, { "id": "qwerty_a", "expect": "きか" },
       { "id": "returnItem", "expect": "きか" }
     ] },
-    { "id": "D21", "startMode": "JP", "steps": [
+    { "id": "D21", "startMode": "JP", "startLayout": "QWERTY", "steps": [
       { "id": "modeCycleItem", "expect": "" },
       { "id": "qwerty_h", "expect": "H" }, { "id": "qwerty_e", "expect": "He" },
       { "id": "qwerty_l", "expect": "Hel" },
       { "id": "spaceItem", "expect": "Hello" }, { "id": "returnItem", "expect": "Hello" },
       { "id": "deleteItem", "expect": "Hel" }, { "id": "deleteItem", "expect": "He" }
     ] },
-    { "id": "D08", "startMode": "JP", "steps": [
+    { "id": "D08", "startMode": "JP", "startLayout": "QWERTY", "steps": [
       { "id": "modeCycleItem", "expect": "" },
       { "id": "qwerty_h", "expect": "H" }, { "id": "qwerty_e", "expect": "He" },
       { "id": "qwerty_l", "expect": "Hel" },
       { "id": "spaceItem", "expect": "Hello" }, { "id": "returnItem", "expect": "Hello" }
     ] },
-    { "id": "D23", "steps": [
+    { "id": "D23", "startMode": "JP", "startLayout": "QWERTY", "steps": [
       {"id": "qwerty_k"},
       {"id": "qwerty_y"},
       {"id": "qwerty_o"},
@@ -115,7 +115,7 @@
       {"id": "deleteItem", "expect": "きょうは"},
       {"id": "deleteItem", "expect": "きょう"}
     ] },
-    { "id": "D23R", "steps": [
+    { "id": "D23R", "startMode": "JP", "startLayout": "QWERTY", "steps": [
       {"id": "qwerty_k"},
       {"id": "qwerty_y"},
       {"id": "qwerty_o"},
@@ -127,7 +127,7 @@
       {"id": "deleteItem", "expect": "きょうは"},
       {"id": "deleteItem", "expect": "きょう"}
     ] },
-    { "id": "D24", "steps": [
+    { "id": "D24", "startMode": "JP", "startLayout": "QWERTY", "steps": [
       {"id": "qwerty_k"},
       {"id": "qwerty_i", "expect": "き"},
       {"id": "cand_expand"},
@@ -138,7 +138,7 @@
       {"id": "deleteItem", "expect": "き"},
       {"id": "deleteItem", "expect": ""}
     ] },
-    { "id": "D25", "steps": [
+    { "id": "D25", "startMode": "JP", "startLayout": "QWERTY", "steps": [
       {"id": "qwerty_a", "expect": "あ"},
       {"id": "returnItem", "expect": "あ"},
       {"id": "qwerty_h"},
@@ -154,7 +154,7 @@
       {"candidate": "🇯🇵", "expect": "あ🇯🇵"},
       {"id": "deleteItem", "expect": "あ"}
     ] },
-    { "id": "D26", "startMode": "JP", "steps": [
+    { "id": "D26", "startMode": "JP", "startLayout": "QWERTY", "steps": [
       {"id": "modeCycleItem", "expect": ""},
       {"id": "qwerty_h", "expect": "H"},
       {"id": "qwerty_e", "expect": "He"},
@@ -163,7 +163,7 @@
       {"id": "deleteItem", "expect": "Hel"},
       {"id": "deleteItem", "expect": "He"}
     ] },
-    { "id": "D27", "steps": [
+    { "id": "D27", "startMode": "JP", "startLayout": "QWERTY", "steps": [
       {"id": "qwerty_a", "expect": "あ"},
       {"id": "returnItem", "expect": "あ"},
       {"id": "qwerty_k"},
@@ -179,7 +179,7 @@
       {"id": "returnItem", "expect": "あ今日はか"},
       {"id": "qwerty_i", "expect": "あ今日はかい"}
     ] },
-    { "id": "D28", "steps": [
+    { "id": "D28", "startMode": "JP", "startLayout": "QWERTY", "steps": [
       {"id": "qwerty_a", "expect": "あ"},
       {"id": "returnItem", "expect": "あ"},
       {"id": "qwerty_k"},
@@ -192,7 +192,7 @@
       {"id": "returnItem", "expect": "あきょうか"},
       {"id": "qwerty_i", "expect": "あきょうかい"}
     ] },
-    { "id": "D29", "steps": [
+    { "id": "D29", "startMode": "JP", "startLayout": "QWERTY", "steps": [
       {"id": "layoutItem"},
       {"id": "flick_は", "expect": "は"},
       {"id": "flick_な", "expect": "はな"},
@@ -203,7 +203,7 @@
       {"id": "deleteItem", "expect": "は"},
       {"id": "deleteItem", "expect": ""}
     ] },
-    { "id": "D30", "steps": [
+    { "id": "D30", "startMode": "JP", "startLayout": "QWERTY", "steps": [
       {"id": "layoutItem"},
       {"id": "flick_か", "expect": "か"},
       {"id": "flick_control_7", "expect": "か"},
@@ -212,7 +212,7 @@
       {"id": "deleteItem", "expect": "か"},
       {"id": "deleteItem", "expect": ""}
     ] },
-    { "id": "D31", "steps": [
+    { "id": "D31", "startMode": "JP", "startLayout": "QWERTY", "steps": [
       {"id": "layoutItem"},
       {"id": "flick_か", "expect": "か"},
       {"id": "flick_control_7", "expect": "か"},
@@ -221,7 +221,7 @@
       {"id": "flick_control_6", "expect": "か"},
       {"id": "flick_control_1", "expect": "か"}
     ] },
-    { "id": "D32", "steps": [
+    { "id": "D32", "startMode": "JP", "startLayout": "QWERTY", "steps": [
       {"id": "layoutItem", "expect": ""},
       {"id": "flick_か", "expect": "か"},
       {"id": "flick_小゛゜", "flick": "left", "expect": "が"},
@@ -232,7 +232,7 @@
       {"id": "flick_あ", "expect": "がっぱあ"},
       {"id": "flick_小゛゜", "flick": "right", "expect": "がっぱあ"}
     ] },
-    { "id": "D33", "steps": [
+    { "id": "D33", "startMode": "JP", "startLayout": "QWERTY", "steps": [
       {"id": "layoutItem", "expect": ""},
       {"id": "modeCycleItem", "expect": ""},
       {"id": "modeCycleItem", "expect": ""},
@@ -245,7 +245,7 @@
       {"id": "number_flick_11", "flick": "right", "expect": "+×÷-□_!"},
       {"id": "modeCycleItem", "expect": "+×÷-□_!"}
     ] },
-    { "id": "D34", "steps": [
+    { "id": "D34", "startMode": "JP", "startLayout": "QWERTY", "steps": [
       {"id": "layoutItem", "expect": ""},
       {"id": "modeCycleItem", "expect": ""},
       {"id": "flick_-", "expect": "-"},
@@ -257,7 +257,7 @@
       {"id": "modeCycleItem", "expect": "-#0/:~"},
       {"id": "modeCycleItem", "expect": "-#0/:~"}
     ] },
-    { "id": "D35", "startMode": "JP", "steps": [
+    { "id": "D35", "startMode": "JP", "startLayout": "QWERTY", "steps": [
       {"id": "modeCycleItem", "expect": ""},
       {"id": "qwerty_digit_1", "expect": "1"},
       {"id": "qwerty_digit_0", "expect": "10"},
@@ -272,27 +272,27 @@
       {"id": "qwerty_period", "expect": "10+☆×."},
       {"id": "modeCycleItem", "expect": "10+☆×."}
     ] },
-    { "id": "D36", "steps": [
+    { "id": "D36", "startMode": "JP", "startLayout": "12KEY", "steps": [
       {"burst": ["flick_あ", "flick_あ", "flick_あ", "flick_control_1", "flick_control_6", "flick_あ"], "expect": "いあ"},
       {"id": "flick_や", "flick": "up", "expect": "いあゆ"},
       {"id": "flick_control_7", "expect": "いあゆ"}
     ] },
-    { "id": "D37", "steps": [
-      {"burst": ["flick_control_8", "flick_a", "flick_a", "flick_a", "flick_a", "flick_control_6", "flick_a"], "expect": "Aa"},
+    { "id": "D37", "startMode": "EN", "startLayout": "12KEY", "steps": [
+      {"burst": ["flick_a", "flick_a", "flick_a", "flick_a", "flick_control_6", "flick_a"], "expect": "Aa"},
       {"id": "flick_control_7", "expect": "Aa"}
     ] },
-    { "id": "D38", "steps": [
+    { "id": "D38", "startMode": "JP", "startLayout": "12KEY", "steps": [
       {"burst": ["flick_あ", "flick_あ"], "expect": "ああ"},
       {"id": "flick_control_7", "expect": "ああ"}
     ] },
-    { "id": "D39", "startMode": "JP", "steps": [
+    { "id": "D39", "startMode": "JP", "startLayout": "QWERTY", "steps": [
       {"id": "modeCycleItem", "expect": ""},
       {"id": "qwerty_a", "expect": "A"},
       {"id": "modeCycleItem", "expect": "A"},
       {"id": "qwerty_a", "expect": "Aあ"},
       {"id": "returnItem", "expect": "Aあ"}
     ] },
-    { "id": "D40", "steps": [
+    { "id": "D40", "startMode": "JP", "startLayout": "QWERTY", "steps": [
       {"id": "keyboardEmoji", "expect": ""},
       {"id": "emoji_tab_faces", "expect": ""},
       {"id": "emoji_key_😀", "expect": "😀"},
