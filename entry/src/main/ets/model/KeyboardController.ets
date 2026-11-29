@@ -37,7 +37,7 @@ import { SDK_HARD_KEY_CODES } from './SdkHardKeyCodes';
 import { SDK_EDITOR_DIRECTIONS } from '../kanon/SdkEditorDirections';
 import { StyleConfiguration } from '../common/StyleConfiguration';
 import { toolbarHeight, DEFAULT_KEYBOARD_HEIGHT_PERCENT, keyboardHeightPreviewPercent } from '../common/KeyboardLayout';
-import { keyboardPanelGeometry, keyboardPanelHeight, panelScreen, panelStyleSize,
+import { keyboardPanelGeometry, keyboardPanelHeight, panelDisplayKey, panelScreen, panelStyleSize,
   PanelGeometry, PanelScreen, PanelSettings, PanelStyleSize } from '../common/KeyboardPanelGeometry';
 import { openKeyboardPreferences, refreshSharedLayoutOrder, refreshSharedHapticLevel, refreshKeyboardHeightPercent, layoutLanguage } from '../common/KeyboardConfig';
 import { keyboardSettingsSync } from '../common/KeyboardSettingsSync';
@@ -165,9 +165,22 @@ class KeyboardController {
       });
     };
   private displayChanged: (displayId: number) => void = (displayId: number): void => {
+    // The refresh rate change on every touch also arrives here; the panel only
+    // depends on size, density and rotation.
+    if (this.currentDisplayKey() === this.panelDisplayKey) { return; }
     this.inputHandle.addLog('screenChangeEvent');
     this.resizePanel();
   };
+  private panelDisplayKey: string = '';
+
+  private currentDisplayKey(): string {
+    try {
+      const screen: display.Display = display.getDefaultDisplaySync();
+      return panelDisplayKey(screen.id, screen.width, screen.height, screen.densityPixels, screen.rotation);
+    } catch (error) {
+      return '';
+    }
+  }
   private inputStopped: () => void = () => {
     if (!this.active) { return; }
     this.inputHandle.addLog('keyboard inputStop');
@@ -363,6 +376,7 @@ class KeyboardController {
         const rect: inputMethodEngine.PanelRect = { portraitRect: portraitRect, landscapeRect: landscapeRect };
         panel.adjustPanelRect(inputMethodEngine.PanelFlag.FLG_FIXED, rect);
       }
+      this.panelDisplayKey = panelDisplayKey(screen.id, screen.width, screen.height, screen.densityPixels, screen.rotation);
       AppStorage.setOrCreate(WINDOW_WIDTH, screen.width);
       AppStorage.setOrCreate(WINDOW_HEIGHT, screen.height);
       AppStorage.setOrCreate(IS_LANDSCAPE, dimensions.landscape);

@@ -40,6 +40,16 @@ const mutations = {
     before: 'return keyEdgeCorrectionSetting(this.port.readBoolean(KANON_KEY_EDGE_CORRECTION));',
     after: 'return true;'
   },
+  resizePanelOnEveryDisplayEvent: {
+    file: 'model/KeyboardController.ets',
+    before: 'if (this.currentDisplayKey() === this.panelDisplayKey) { return; }',
+    after: ''
+  },
+  forgetPanelDisplayKey: {
+    file: 'model/KeyboardController.ets',
+    before: 'this.panelDisplayKey = panelDisplayKey(',
+    after: 'void ('
+  },
   skipEngineWarmUp: {
     file: 'model/KeyboardController.ets',
     before: 'kanonIme.warmUpEngine();',
