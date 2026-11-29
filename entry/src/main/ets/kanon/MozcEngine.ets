@@ -147,12 +147,27 @@ export class MozcEngine implements EnginePort {
   private editing: MozcEditState = new MozcEditState();
 
   private emojiSuggestionsEnabled: () => boolean;
+  /** Last value sent to the bridge; undefined until sent or after a failure. */
+  private typingCorrection: boolean | undefined = undefined;
 
   constructor(bridge: MozcBridgePort, deferSuggestions: boolean = false,
     emojiSuggestionsEnabled: () => boolean = defaultEmojiSuggestionsEnabled) {
     this.bridge = bridge;
     this.deferSuggestions = deferSuggestions;
     this.emojiSuggestionsEnabled = emojiSuggestionsEnabled;
+  }
+
+  /**
+   * Turns Mozc's QWERTY typing correction on or off for the keys sent after
+   * this call. The bridge applies it at once, so only changes are sent.
+   */
+  setTypingCorrection(enabled: boolean): void {
+    if (this.typingCorrection === enabled) { return; }
+    this.typingCorrection = enabled;
+    this.bridge.executeAsync('typingCorrection', '', enabled ? 1 : 0).catch((): string => {
+      this.typingCorrection = undefined;
+      return '';
+    });
   }
 
   /** True when the shown preedit is newer than its candidates; see suggestLater. */

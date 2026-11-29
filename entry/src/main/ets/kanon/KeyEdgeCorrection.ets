@@ -19,9 +19,19 @@ export function isKeyEdge(position: KeyPressPosition): boolean {
     (x <= KEY_EDGE_X || x >= 1 - KEY_EDGE_X || y <= KEY_EDGE_Y || y >= 1 - KEY_EDGE_Y);
 }
 
+/**
+ * Mozc's typing correction (issue #77) proposes QWERTY neighbours, so it is on
+ * only where QWERTY romaji is typed into ordinary text. Flick keys also reach
+ * Mozc as romaji and must not use it.
+ */
+export function typingCorrectionActive(mode: string, layout: string, inputPattern: number,
+  enabled: boolean): boolean {
+  return enabled && mode === 'JP' && layout === 'jp_qwerty' && autoCapitalField(inputPattern);
+}
+
 export function correctKeyEdge(letter: string, position: KeyPressPosition, preedit: string,
   mode: string, layout: string, inputPattern: number, enabled: boolean): string {
-  if (!enabled || mode !== 'JP' || layout !== 'jp_qwerty' || !autoCapitalField(inputPattern) ||
+  if (!typingCorrectionActive(mode, layout, inputPattern, enabled) ||
     letter.length !== 1 || !isKeyEdge(position)) { return letter; }
   const suffix: string = trailingRomaji(preedit);
   if (continuesRomaji(suffix, letter)) { return letter; }

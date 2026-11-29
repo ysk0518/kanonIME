@@ -4,18 +4,29 @@
 #include <node_api.h>
 
 #include <algorithm>
+#include <atomic>
 #include <cassert>
 #include <chrono>
 #include <memory>
 #include <mutex>
+#include <optional>
 #include <string>
+#include <vector>
 
 #include "base/system_util.h"
+#include "composer/composer.h"
 #include "composer/key_parser.h"
+#include "composer/query.h"
+#include "composer/table.h"
 #include "data_manager/oss/oss_data_manager.h"
 #include "engine/engine.h"
+#include "engine/modules.h"
+#include "engine/supplemental_model_interface.h"
 #include "protocol/commands.pb.h"
+#include "request/conversion_request.h"
 #include "session/session_handler.h"
+#include "transliteration/transliteration.h"
+#include "typing_corrector.h"
 
 #undef LOG_DOMAIN
 #undef LOG_TAG
@@ -28,6 +39,68 @@ constexpr unsigned int kLogDomain = 0xFF00;
 std::unique_ptr<mozc::SessionHandler> g_handler;
 uint64_t g_session_id = 0;
 std::mutex g_session_mutex;
+
+// Set by the app for each key: on only for Japanese QWERTY in a sentence field
+// with the 押し間違いの補正 setting on. Flick input also reaches Mozc as romaji,
+// so QWERTY neighbours must not be applied to it.
+std::atomic<bool> g_typing_correction{false};
+
+constexpr kanon::TypingModel::Entry kQwertyTypingModel[] = {
+#include "typing_model_qwerty_mobile.inc"
+};
+
+// Mozc asks this model for corrected readings during prediction
+// (DictionaryPredictor::AggregateTypingCorrectedResultsForMixedConversion),
+// looks each one up in the dictionary and adds the words as candidates.
+class KanonSupplementalModel : public mozc::engine::SupplementalModelInterface {
+ public:
+  KanonSupplementalModel() : model_(kQwertyTypingModel) {}
+
+  std::optional<std::vector<mozc::composer::TypeCorrectedQuery>> CorrectComposition(
+      const mozc::ConversionRequest& request) const override {
+    if (!g_typing_correction.load()) return std::nullopt;
+    std::vector<mozc::composer::TypeCorrectedQuery> queries;
+    const std::string raw = request.composer().GetRawString();
+    const std::vector<kanon::RomajiCorrection> corrections = kanon::CorrectRomaji(model_, raw);
+    if (corrections.empty()) return queries;
+
+    std::lock_guard<std::mutex> lock(mutex_);
+    const auto table = tables_.GetTable(request.request(), request.config());
+    if (!table) return queries;
+    // Only when the whole composition is this romaji, typed at its end; a
+    // reading from kana keys, pasted text or a moved cursor is left alone.
+    if (ToReading(table, request, raw) != request.key()) return queries;
+    for (const auto& correction : corrections) {
+      mozc::composer::TypeCorrectedQuery query;
+      query.correction = ToReading(table, request, correction.romaji);
+      if (query.correction.empty() || query.correction == request.key()) continue;
+      query.type = mozc::composer::TypeCorrectedQuery::CORRECTION;
+      // Mozc scores in log10 and adds -1150 * bias to the word cost. A
+      // correction is never ranked above what was typed for its own sake:
+      // replacing a key costs kKeyCost, and only part of it is refunded by
+      // how much more likely the corrected romaji is.
+      constexpr int kKeyCost = 2300;  // about 1 slip in 100 keys
+      const int penalty = std::max(0, kKeyCost * correction.replaced_keys - correction.gain);
+      query.score = static_cast<float>(correction.gain) / 1150.0f;
+      query.bias = -static_cast<float>(penalty) / 1150.0f;
+      queries.push_back(std::move(query));
+    }
+    return queries;
+  }
+
+ private:
+  static std::string ToReading(std::shared_ptr<const mozc::composer::Table> table,
+                               const mozc::ConversionRequest& request, const std::string& romaji) {
+    mozc::composer::Composer composer(std::move(table), request.request(), request.config());
+    composer.SetInputMode(mozc::transliteration::HIRAGANA);
+    for (char c : romaji) composer.InsertCharacter(std::string(1, c));
+    return composer.GetQueryForPrediction();
+  }
+
+  const kanon::TypingModel model_;
+  mutable std::mutex mutex_;
+  mutable mozc::composer::TableManager tables_;
+};
 
 std::string EscapeJson(const std::string& s) {
   std::string out;
@@ -76,6 +149,21 @@ bool ConfigureKeyboardRequest() {
   return Call(input, nullptr);
 }
 
+// Mozc reads use_typing_correction from the stored config, not from each key,
+// so it stays on; g_typing_correction decides per key.
+bool EnableTypingCorrectionConfig() {
+  mozc::commands::Input get;
+  get.set_type(mozc::commands::Input::GET_CONFIG);
+  mozc::commands::Output current;
+  if (!Call(get, &current) || !current.has_config()) return false;
+  if (current.config().use_typing_correction()) return true;
+  mozc::commands::Input set;
+  set.set_type(mozc::commands::Input::SET_CONFIG);
+  *set.mutable_config() = current.config();
+  set.mutable_config()->set_use_typing_correction(true);
+  return Call(set, nullptr);
+}
+
 bool EnsureSession() {
   if (g_handler && g_session_id != 0) {
     // Session watchdog is disabled for the embedded engine. Do not run a global
@@ -93,7 +181,14 @@ bool EnsureSession() {
   auto data_manager = std::make_unique<mozc::oss::OssDataManager>();
   const long long data_ms = elapsed_ms(step);
   step = Clock::now();
-  auto engine = mozc::Engine::CreateEngine(std::move(data_manager));
+  auto modules = mozc::engine::ModulesPresetBuilder()
+                     .PresetSupplementalModel(std::make_unique<KanonSupplementalModel>())
+                     .Build(std::move(data_manager));
+  if (!modules.ok()) {
+    OH_LOG_Print(LOG_APP, LOG_ERROR, kLogDomain, "KanonBridge", "Modules failed");
+    return false;
+  }
+  auto engine = mozc::Engine::CreateEngine(std::move(*modules));
   const long long engine_ms = elapsed_ms(step);
   if (!engine.ok()) {
     OH_LOG_Print(LOG_APP, LOG_ERROR, kLogDomain, "KanonBridge",
@@ -124,6 +219,9 @@ bool EnsureSession() {
     g_session_id = 0;
     g_handler.reset();
     return false;
+  }
+  if (!EnableTypingCorrectionConfig()) {
+    OH_LOG_Print(LOG_APP, LOG_WARN, kLogDomain, "KanonBridge", "typing correction config failed");
   }
   const long long request_ms = elapsed_ms(step);
   step = Clock::now();
@@ -602,6 +700,20 @@ napi_value BridgeExecuteAsync(napi_env env, napi_callback_info info) {
   task->operation = GetStringArg(env, info, 0);
   task->text = GetStringArg(env, info, 1);
   const auto& operation = task->operation;
+  size_t argc = 3;
+  napi_value argv[3];
+  napi_get_cb_info(env, info, &argc, argv, nullptr, nullptr);
+  if (argc > 2) napi_get_value_int32(env, argv[2], &task->candidate_id);
+  if (operation == "typingCorrection") {
+    // Applied at once, not on a worker: queued workers may run out of order,
+    // and every key sent after this call must see the new value.
+    g_typing_correction.store(task->candidate_id != 0);
+    napi_deferred deferred;
+    napi_value promise;
+    if (napi_create_promise(env, &deferred, &promise) != napi_ok) return nullptr;
+    napi_resolve_deferred(env, deferred, ReturnString(env, "{\"ok\":true}"));
+    return promise;
+  }
   if (operation != "init" && operation != "convert" && operation != "literal" && operation != "space" &&
       operation != "submit" && operation != "submitReading" && operation != "backspace" &&
       operation != "reset" && operation != "undo" &&
@@ -612,10 +724,6 @@ napi_value BridgeExecuteAsync(napi_env env, napi_callback_info info) {
     napi_throw_range_error(env, nullptr, "Unknown native operation");
     return nullptr;
   }
-  size_t argc = 3;
-  napi_value argv[3];
-  napi_get_cb_info(env, info, &argc, argv, nullptr, nullptr);
-  if (argc > 2) napi_get_value_int32(env, argv[2], &task->candidate_id);
   napi_value promise;
   napi_value name;
   if (napi_create_promise(env, &task->deferred, &promise) != napi_ok ||

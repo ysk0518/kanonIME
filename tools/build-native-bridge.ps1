@@ -10,8 +10,8 @@ param(
 
 $ErrorActionPreference = 'Stop'
 $repoRoot = Split-Path -Parent $PSScriptRoot
-$source = Join-Path $repoRoot 'native/bridge/kanon_bridge.cc'
-$destination = Join-Path $EngineRoot 'bridge/kanon_bridge.cc'
+$source = Join-Path $repoRoot 'native/bridge'
+$destination = Join-Path $EngineRoot 'bridge'
 if (!$BuildDirectory) { $BuildDirectory = Join-Path $EngineRoot 'build-ohos-release' }
 $builtLibrary = Join-Path $EngineRoot 'libs/arm64-v8a/libkanon_bridge.so'
 $appLibrary = Join-Path $repoRoot 'entry/libs/arm64-v8a/libkanon_bridge.so'
@@ -47,7 +47,8 @@ if (!(Test-Path -LiteralPath (Join-Path $BuildDirectory 'CMakeCache.txt'))) {
 $buildType = (Select-String -LiteralPath (Join-Path $BuildDirectory 'CMakeCache.txt') -Pattern '^CMAKE_BUILD_TYPE:STRING=(.*)$').Matches.Groups[1].Value
 if ($buildType -ne 'Release') { throw "The engine build in $BuildDirectory is '$buildType', not Release." }
 
-Copy-Item -LiteralPath $source -Destination $destination
+# kanon_bridge.cc includes the headers and generated tables next to it.
+Get-ChildItem -LiteralPath $source -File | Copy-Item -Destination $destination
 & $cmake --build $BuildDirectory --target kanon_bridge --parallel $Parallel
 if ($LASTEXITCODE -ne 0) { throw "Native bridge build failed: $LASTEXITCODE" }
 Copy-Item -LiteralPath $builtLibrary -Destination $appLibrary

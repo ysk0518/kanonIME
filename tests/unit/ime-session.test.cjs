@@ -18,6 +18,11 @@ function rig({ mode = 'EN', supported = true, origin = '', steps = [], toggleInp
   editor = new FakeEditor(origin), deferSuggestions = false } = {}) {
   editor.supported = supported;
   const bridge = new ScriptedBridge(steps);
+  if (!steps.some(step => step.operation === 'typingCorrection')) {
+    // Most session scripts only track operations that affect composition.
+    const executeAsync = bridge.executeAsync.bind(bridge);
+    bridge.executeAsync = async (...args) => args[0] === 'typingCorrection' ? response() : executeAsync(...args);
+  }
   const trace = [];
   const prediction = new EnglishPrediction({
     undoChanged: value => trace.push(['undo', value]),
@@ -1237,6 +1242,27 @@ test('P29: R-04: confirmed external empty resets and publishes without cancellin
   assertReset(r);
   assert.equal(r.editor.calls.length, editorCalls);
   assert.equal(r.editor.text, '');
+});
+
+test('P66: the session sets typing correction before QWERTY and flick input', async () => {
+  const enabled = { operation: 'typingCorrection', text: '', candidateId: 1 };
+  const disabled = { ...enabled, candidateId: 0 };
+  const romanKey = { operation: 'convert', text: 'a', candidateId: 0 };
+  const flickKey = { operation: 'convert', text: 'i', candidateId: 0 };
+  const r = rig({ mode: 'JP', steps: [
+    { ...enabled, output: response() },
+    { ...romanKey, output: response('あ') },
+    { ...disabled, output: response() },
+    { ...flickKey, output: response('あい') }
+  ] });
+  r.store.set('kanonKeyEdgeCorrection', true);
+  await r.session.keyText('a');
+  assert.deepEqual(r.bridge.calls, [enabled, romanKey]);
+
+  r.store.set('kanonLayout', 'jp_flick');
+  await r.session.keyKana('い');
+  assert.deepEqual(r.bridge.calls, [enabled, romanKey, disabled, flickKey]);
+  r.bridge.assertDone();
 });
 
 test('P65: an edge press uses the preedit left by a preceding unfinished key', async () => {

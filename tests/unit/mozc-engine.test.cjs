@@ -3,6 +3,35 @@ const assert = require('node:assert/strict');
 const { MozcEngine } = require('../../entry/src/main/ets/kanon/MozcEngine.ets');
 const { ScriptedBridge, response } = require('../support/fakes.cjs');
 
+test('P66: Mozc sends the initial typing correction setting and later changes', () => {
+  for (const enabled of [true, false]) {
+    const calls = [];
+    const engine = new MozcEngine({ executeAsync: async (...args) => { calls.push(args); return ''; } });
+    engine.setTypingCorrection(enabled);
+    engine.setTypingCorrection(enabled);
+    engine.setTypingCorrection(!enabled);
+    engine.setTypingCorrection(!enabled);
+    assert.deepEqual(calls, [
+      ['typingCorrection', '', enabled ? 1 : 0],
+      ['typingCorrection', '', enabled ? 0 : 1]
+    ]);
+  }
+});
+
+test('P66: Mozc retries the same typing correction setting after a rejected call', async () => {
+  const call = { operation: 'typingCorrection', text: '', candidateId: 1 };
+  const bridge = new ScriptedBridge([
+    { ...call, error: new Error('Bridge unavailable') },
+    { ...call, output: '' }
+  ]);
+  const engine = new MozcEngine(bridge);
+  engine.setTypingCorrection(true);
+  await Promise.resolve();
+  engine.setTypingCorrection(true);
+  assert.deepEqual(bridge.calls, [call, call]);
+  bridge.assertDone();
+});
+
 function rig(steps) {
   const bridge = new ScriptedBridge(steps);
   const engine = new MozcEngine(bridge);
