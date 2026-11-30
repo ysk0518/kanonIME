@@ -2,7 +2,7 @@
 
 HarmonyOS向けの日本語・英語キーボード。Mozcによる日本語変換と、12キーフリック・QWERTYに対応しています。キー配置や操作は Samsung キーボードを基準にしています。
 
-最新版は [1.3.0](https://github.com/ysk0518/kanonIME/releases/tag/v1.3.0) です。変更点は[変更履歴](CHANGELOG.md)を参照してください。
+最新版は [1.3.1](https://github.com/ysk0518/kanonIME/releases/tag/v1.3.1) です。変更点は[変更履歴](CHANGELOG.md)を参照してください。
 
 ## キーボード
 
